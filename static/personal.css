@@ -255,3 +255,18 @@ html:not(:is([data-app="personal"],[data-app="public"])) .side .player-btn { mar
   html:not(:is([data-app="personal"],[data-app="public"])) body[data-home] .tb-brand .brand-mark { display:none; }
   .site-grid section { grid-template-columns:1fr; }
 }
+
+.resume-grid .show-all { grid-column:1/-1; width:100%; margin:10px 0; }
+.resume-item[hidden], .resume-grid .entry-label small:empty { display:none; }
+.sq-progress { grid-column:1/-1; display:grid; grid-template-columns:2fr 1fr; gap:16px; border-top:var(--panel); padding-top:16px; }
+.sq-progress progress { margin:8px 0; }
+.sq-progress > :nth-child(2) progress { color:var(--warning); }
+.sq-resume { grid-column:1/-1; display:flex; align-items:center; gap:12px; }
+.sq-resume button { flex:none; }
+@media(max-width:767px) {
+  .resume-grid:not(.site-grid) .studies .resume-item { flex-direction:row; align-items:center; padding:16px; margin-top:8px; }
+  .resume-grid:not(.site-grid) .studies .category { margin:0 0 0 auto; }
+  .resume-grid:not(.site-grid) .trips .resume-item:only-of-type { grid-column:1/-1; }
+  .sq-progress { grid-template-columns:1fr 1fr; gap:12px; font-size:14px; }
+  .sq-resume { flex-direction:column-reverse; align-items:stretch; }
+}

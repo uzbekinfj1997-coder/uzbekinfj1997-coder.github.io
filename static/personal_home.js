@@ -3,39 +3,11 @@
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   const text = (id, value) => { $(id).textContent = value; };
   function showProgress() {
-    const [sbr, surahs] = window.StudyBooks;
-    const progress = SoraCoins.progressOf(sbr, "sora.studyQuest.v1");
-    const lists = sbr.chapters.flatMap(c => c.lists);
-    const record = l => progress.lists?.[l.id];
-    const passed = l => record(l)?.best >= 0.8;
-    const count = lists.filter(passed).length;
-    const due = lists.filter(l => record(l)?.due != null && record(l).due <= Date.now());
-    // Resume in the same chapter order as nextStage in Studies.
-    const from = lists.reduce((best, l, i) => (record(l)?.last || 0) > (record(lists[best])?.last || 0) ? i : best, 0);
-    const next = due[0] || [...lists.slice(from), ...lists.slice(0, from)].find(l => !passed(l));
-    const percent = Math.floor(count * 100 / lists.length);
-    text("nextStage", next?.name || "Strategic Business Reporting");
-    text("percent", percent + "% complete");
-    text("done", count + " / " + lists.length + " stages passed");
-    text("due", due.length + (due.length === 1 ? " review due" : " reviews due"));
-    $("complete").max = lists.length;
-    $("complete").value = count;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const played = lists.filter(l => record(l)?.last >= +today).length;
-    // The daily target is the remaining due stages, or one stage to start a new day.
-    const target = Math.max(1, played + due.filter(l => record(l).last < +today || !record(l).last).length);
-    $("goal").max = target;
-    $("goal").value = played;
-    text("goalText", played + " / " + target + (target === 1 ? " stage" : " stages"));
-    today.setDate(today.getDate() - 1);
-    const streak = progress.streak?.last >= +today ? progress.streak.days : 0;
-    text("streak", streak + (streak === 1 ? " day" : " days"));
-    text("sbrStatus", percent + "% complete");
-    if (surahs) {
-      const quran = SoraCoins.progressOf(surahs);
-      const stages = surahs.chapters.flatMap(c => c.lists);
-      text("surahStatus", stages.filter(l => quran.lists[l.id]?.best >= 0.8).length + " / " + stages.length + " stages passed");
+    for (const book of window.StudyBooks) {
+      const progress = SoraCoins.progressOf(book, book.id === "sbr" ? "sora.studyQuest.v1" : undefined);
+      const { passed, stages } = SoraCoins.bookSummary(book, progress);
+      const badge = $(book.id).closest(".resume-item").querySelector(".category");
+      badge.textContent = Math.floor(100 * passed / (stages || 1)) + "%";
     }
     const best = read("sora.2048.best"), frog = read("sora.frogMarbles.v1"), hunt = read("sora.chickenHunt.scores.v1");
     if (best) text("bestScore", "Best · " + SoraCoins.fmt(best));
@@ -61,7 +33,31 @@
       link.setAttribute("aria-disabled", "true");
     }
   }
-  const links = [...document.querySelectorAll(".resume-item[href], .resume-actions a[href]")].map(a =>
+  // Keep every item searchable, even when a longer section is collapsed.
+  const recentKey = "sora.home.recent";
+  document.addEventListener("click", event => {
+    const link = event.target.closest(".resume-item[href], #matches a");
+    if (!link) return;
+    const recent = read(recentKey) || {};
+    recent[link.pathname] = Date.now();
+    try { localStorage.setItem(recentKey, JSON.stringify(recent)); } catch { /* storage unavailable */ }
+  });
+  for (const section of document.querySelectorAll(".resume-grid section")) {
+    const items = [...section.querySelectorAll(".resume-item")];
+    if (items.length <= 5) continue;
+    const toggle = el("button", { type: "button", class: "show-all" });
+    function display(expanded) {
+      const recent = read(recentKey) || {};
+      items.sort((a, b) => (recent[b.pathname] || 0) - (recent[a.pathname] || 0));
+      items.forEach((item, i) => { item.hidden = !expanded && i >= 5; });
+      section.append(...items, toggle);
+      toggle.textContent = expanded ? "Show less" : "View all (" + items.length + ")";
+      toggle.setAttribute("aria-expanded", String(expanded));
+    }
+    toggle.onclick = () => display(toggle.getAttribute("aria-expanded") !== "true");
+    display(false);
+  }
+  const links = [...document.querySelectorAll(".resume-item[href]")].map(a =>
     [a.querySelector("strong")?.textContent || a.querySelector(".desktop")?.textContent || a.textContent.trim(), a.href]);
   links.push(...[["Account", "/account/"], ["Club Bank", "/club-bank/"]].filter(([, path]) => available(path)));
   function filter() {

@@ -853,6 +853,33 @@ window.StudyCore = StudyCore;
         p.picks.length ? el("div", { class: "row sq-act" }, btn(met ? tr("One more session") : tr("Start the session"), go, true), el("small", { class: "hint" }, tr("about {n} min", { n: mins }))) : ""));
   }
 
+  function resumeStudy(b) {
+    const lists = allLists(b);
+    reviewQueue = C.due(prog, lists.map(l => l.id));
+    const first = lists.find(l => l.id === reviewQueue[0]);
+    const next = nextStage(b)?.next;
+    if (first) quiz(b, first.chapter, first);
+    else if (next) cards(b, next.chapter, next);
+    else reviews(b);
+  }
+
+  function subjectProgress(b, lists, dueIds) {
+    const passed = lists.filter(l => C.passed(prog, l.id)).length;
+    const today = C.startOfDay(Date.now());
+    const playedToday = id => prog.lists[id]?.last >= today;
+    const played = lists.filter(l => playedToday(l.id)).length;
+    const target = Math.max(1, played + dueIds.filter(id => !playedToday(id)).length);
+    const next = lists.find(l => l.id === dueIds[0]) || nextStage(b)?.next;
+    const meter = (label, value, max, detail) => el("div", {},
+      el("b", {}, label), el("progress", { "aria-label": label, value, max }), el("small", { class: "hint" }, detail));
+    return el("div", { class: "sq-progress" },
+      meter(Math.floor(100 * passed / lists.length) + "% complete", passed, lists.length, passed + " / " + lists.length + " stages passed"),
+      meter("Daily goal", played, target, played + " / " + target + (target === 1 ? " stage" : " stages")),
+      el("div", { class: "sq-resume" },
+        btn(dueIds.length ? "Start Review" : next ? "Continue" : "View reviews", () => resumeStudy(b), true),
+        el("span", {}, next?.name || "All stages passed")));
+  }
+
   function home() {
     screen = "home"; books = C.books(); reviewQueue = []; session = []; inSession = false;        // "Review all due" lasts while its Next review buttons are followed
     const b = book(); bookId = b?.id;
@@ -878,7 +905,8 @@ window.StudyCore = StudyCore;
           el("small", {}, r.next ? tr("{xp} / {next} points to {rank}", { xp: num(prog.xp), next: num(r.next[0]), rank: tr(r.next[1]) })
             : tr("{xp} {points}", { xp: num(prog.xp), points: tr.n(prog.xp, "points", "points") }))),
         el("div", { class: "sq-streak" }, el("b", {}, String(streak)), el("small", {}, tr.n(streak, "days in a row", "days in a row"))),
-        COINS ? subjectPot(SC.bookSummary(b, prog, o)) : ""),
+        COINS ? subjectPot(SC.bookSummary(b, prog, o)) : "",
+        !family && lists.length ? subjectProgress(b, lists, dueIds) : ""),
       p ? el("section", { class: "sq-plan" }, el("b", {}, p.days > 0 ? `${p.days} day${p.days === 1 ? "" : "s"} to the exam` : p.days === 0 ? "The exam is today. Good luck!" : "The exam date has passed"),
         p.days > 0 ? el("span", {}, new Date(p.exam).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })) : "",
         el("span", { class: "sq-passed" }, p.left ? (planOn ? `Studies: ${p.total - p.left} of ${p.total} stages passed`
@@ -1458,15 +1486,7 @@ window.StudyCore = StudyCore;
       const mode = q.get("mode");
       if (mode === "written") written(b);
       if (mode === "reviews") reviews(b);
-      if (mode === "review") {
-        const lists = allLists(b);
-        reviewQueue = C.due(prog, lists.map(l => l.id));
-        const first = lists.find(l => l.id === reviewQueue[0]);
-        const next = nextStage(b)?.next;
-        if (first) quiz(b, first.chapter, first);
-        else if (next) cards(b, next.chapter, next);
-        else reviews(b);
-      }
+      if (mode === "review") resumeStudy(b);
     }
   }
 })();

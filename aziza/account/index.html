@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-app="aziza" data-theme="light">
+<html lang="en" data-app="aziza" data-theme="monokai">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,15 +24,16 @@
 
 <script src="/static/lang.js"></script>
 <script src="/static/players.js"></script>
-<script>window.SORA_DEFAULT_THEME = "light"; document.documentElement.dataset.theme = localStorage.getItem("theme") || window.SORA_DEFAULT_THEME;</script>
+<script>window.SORA_DEFAULT_THEME = "monokai"; document.documentElement.dataset.theme = localStorage.getItem("theme") || window.SORA_DEFAULT_THEME;</script>
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 <meta name="robots" content="noindex, nofollow">
 <script>window.SORA_EDITION = "aziza"; window.SORA_STATIC = true; window.SORA_HOME = "/aziza/";</script>
 <link rel="icon" href="/aziza/icon-192.png">
 <link rel="manifest" href="/aziza/app.webmanifest">
 <link rel="apple-touch-icon" href="/aziza/icon-192.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#272822">
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/personal.css">
 </head>
 
 
@@ -41,7 +42,9 @@
 <div class="app">
 <aside class="side">
   <a class="brand" href="/aziza/"><span class="brand-mark">A</span>Aziza</a>
+  
   <button class="player-btn" id="playerBtn" type="button" title="Change player, or add one" data-t-title data-app-name="Aziza"><span class="player-avatar" id="playerAvatar" aria-hidden="true"></span><span class="player-text"><span class="ov-label" data-t>Player</span><span class="player-name" id="playerName"></span></span></button>
+  
   <a class="nav-item" href="/aziza/"  data-t>Home</a>
   <a class="nav-item nav-account" href="/aziza/account/" aria-current="page"><span aria-hidden="true">🪙</span> <span data-t>My account</span></a>
   
@@ -64,17 +67,20 @@
     
     <button class="small" id="settingsBtn" type="button" title="Theme, language, backup file" data-t data-t-title>Settings</button>
   </div>
+  
 </aside>
 <main>
   <header class="topbar" id="topbar">
     <span class="tb-back" id="backSlot"></span>
     <a class="tb-brand" href="/aziza/"><span class="brand-mark">A</span><span>Aziza</span></a>
     <span class="tb-title" data-t>My account</span>
+    
     <span class="tb-gap"></span>
     <span class="tb-coins" id="coinSlot"></span>
+    
     <button class="tb-player" id="tbPlayer" type="button" title="Change player, or add one" aria-label="Change player, or add one" data-t-title onclick="document.getElementById('playerBtn').click()"><span id="tbAvatar"></span></button>
     <button class="tb-icon" id="tbSettings" type="button" title="Settings" aria-label="Settings" data-t-title><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button class="tb-icon" id="tbFull" type="button" title="Full screen" aria-label="Full screen" data-t-title hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+    <button class="tb-icon" id="tbFull" type="button" title="Full screen" aria-label="Full screen" data-t-title hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3v6h6M9 21v-6H3M15 9l6-6M9 15l-6 6"/></svg></button>
   </header>
   <div class="update-panel hidden" id="updatePanel">
     <div id="updateBody"></div>
@@ -83,6 +89,7 @@
   
   
   <div class="page-title"><h1 data-t>My account</h1><p data-t>Your coins, results and achievements: the balance, what&#39;s still to win in each subject, medals and cups.</p></div>
+  
   
   
 <style>
@@ -145,6 +152,7 @@
       <button class="small" type="button" data-fullscreen data-t>Full screen</button>
     </div>
   </div>
+  
   <div id="acMain"></div>
 </div>
 

@@ -4,6 +4,18 @@
 "use strict";
 window.SORA_DICT = Object.assign(window.SORA_DICT || {}, { ru: {
   // ---------- the app: menu, Home, page titles ----------
+  "Welcome back, {name}": "С возвращением, {name}",
+  "Today": "Сегодня",
+  "Current focus": "Сейчас в работе",
+  "Start studying": "Начать занятие",
+  "Continue studying": "Продолжить занятие",
+  "Stages completed": "Этапов пройдено",
+  "Due for review": "Пора повторить",
+  "Hide controls": "Скрыть управление",
+  "Show controls": "Показать управление",
+  "Browser": "Браузер",
+  "Window": "Окно",
+  "Browser hides browser controls. Window fills the tab.": "Браузер скрывает панели управления. Окно занимает всю вкладку.",
   "Player": "Игрок",
   "Change player, or add one": "Сменить игрока или добавить нового",
   "Home": "Главная",

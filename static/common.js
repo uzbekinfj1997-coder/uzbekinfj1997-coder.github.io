@@ -138,6 +138,13 @@ function setupAppSettings() {
   }));
   function render() {
     const rows = [row(tr("Theme"), "", choice(tr("Theme"), THEMES.map(([t, name]) => [t, tr(name)]), document.documentElement.dataset.theme || window.SORA_DEFAULT_THEME || "dark", (t) => { setTheme(t); render(); }))];
+    if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+      rows.push(row(tr("Full screen"), tr("Browser hides browser controls. Window fills the tab."),
+        choice(tr("Full screen"), [["browser", tr("Browser")], ["window", tr("Window")]], fullScreenMode(), (v) => {
+          localStorage.setItem("sora.fullScreenMode", v);
+          render();
+        })));
+    }
     const L = window.SoraLang;
     if (L && L.langs.length > 1) {
       rows.push(row(tr("Language"), "", choice(tr("Language"), L.langs.map((l) => [l, L.names[l] || l]), L.lang, (l) => { if (l !== L.lang) L.set(l); })));
@@ -172,40 +179,97 @@ function setupAppSettings() {
 }
 setupAppSettings();
 
-// ---------- full screen for a game: buttons with data-fullscreen inside `target` switch it, and so does F ----------
-// Uses the browser's full screen where it can; where it can't (iPhone) the game covers the whole page instead.
+// Respect an explicit Window preference. Otherwise request native fullscreen from the user gesture.
+function fullScreenMode() {
+  return localStorage.getItem("sora.fullScreenMode") === "window" ? "window" : "browser";
+}
+
+// Float existing controls over the game so showing them never resizes the playfield.
+function setupGameToolbar(target) {
+  const bars = target.querySelectorAll(".walk-bar, .ch-bar, .g-side > .row, .fm-bar .row, .fm-hud .ctrl");
+  if (!bars.length) return;
+  for (const bar of bars) bar.classList.add("fs-tools");
+  const toggle = el("button", { type: "button", class: "fs-handle", hidden: true });
+  target.prepend(toggle);
+  let timer;
+  function display(open) {
+    clearTimeout(timer);
+    if (open) timer = setTimeout(() => {
+      if (!target.querySelector(".fs-tools :focus-visible")) display(false);
+    }, 3000);
+    if (toggle.getAttribute("aria-expanded") === String(open)) return;
+    target.classList.toggle("tools-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.title = tr(open ? "Hide controls" : "Show controls");
+    toggle.setAttribute("aria-label", toggle.title);
+  }
+  toggle.addEventListener("click", () => display(!target.classList.contains("tools-open")));
+  target.addEventListener("pointermove", (e) => {
+    if (toggle.hidden || document.pointerLockElement || e.pointerType !== "mouse") return;
+    if (e.target.closest(".fs-tools") || (e.clientY <= 8 && !toggle.contains(e.target))) display(true);
+  });
+  target.addEventListener("pointerdown", (e) => {
+    if (!toggle.hidden && !toggle.contains(e.target)) display(!!e.target.closest(".fs-tools"));
+  });
+  target.addEventListener("click", (e) => {
+    if (!toggle.hidden && e.target.closest(".fs-tools button")) display(false);
+  });
+  target.addEventListener("focusout", (e) => {
+    if (!toggle.hidden && e.target.closest(".fs-tools") && target.classList.contains("tools-open")) display(true);
+  });
+  return (active) => {
+    toggle.hidden = !active;
+    display(active);
+  };
+}
+
 function setupFullscreen(target) {
+  const home = target === document.documentElement;
+  const activeClass = home ? "home-fullscreen" : "is-fullscreen";
+  const toolbar = !home ? setupGameToolbar(target) : null;
   const native = target.requestFullscreen || target.webkitRequestFullscreen;
   const current = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const on = () => target.classList.contains("is-fullscreen");
+  const on = () => target.classList.contains(activeClass);
   function show() {
-    for (const b of target.querySelectorAll("[data-fullscreen]")) {
+    if (home) {
+      const button = $("tbFull");
+      button.title = tr(on() ? "Exit full screen" : "Full screen");
+      button.setAttribute("aria-label", button.title);
+      button.setAttribute("aria-pressed", String(on()));
+    } else for (const b of target.querySelectorAll("[data-fullscreen]")) {
       b.textContent = tr(on() ? "Exit full screen" : "Full screen");
       b.title = tr(on() ? "Leave full screen (Esc or F)" : "Play in full screen (F)");
     }
+    toolbar?.(on());
     window.dispatchEvent(new Event("resize"));      // games size their board to the space they have
   }
   function set(want) {
     if (want === on()) return;
-    if (native && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
-      if (want) native.call(target).catch?.(() => cover(true));
-      else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    if (!want && current() === target) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else if (want && fullScreenMode() === "browser" && native && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+      try { native.call(target)?.catch(() => cover(true)); }
+      catch { cover(true); }
     } else cover(want);
   }
-  function cover(want) {                             // the fallback: fixed over the page
-    target.classList.toggle("is-fullscreen", want);
-    target.classList.toggle("covers-page", want);
-    document.body.style.overflow = want ? "hidden" : "";
+  function cover(want) {
+    target.classList.toggle(activeClass, want);
+    if (home) target.classList.toggle("home-window", want);
+    else {
+      target.classList.toggle("covers-page", want);
+      document.body.style.overflow = want ? "hidden" : "";
+    }
     show();
   }
   for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) {
-    document.addEventListener(ev, () => { target.classList.toggle("is-fullscreen", current() === target); show(); });
+    document.addEventListener(ev, () => { target.classList.toggle(activeClass, current() === target); show(); });
   }
-  target.addEventListener("click", (e) => { if (e.target.closest("[data-fullscreen]")) set(!on()); });
+  if (home) $("tbFull").addEventListener("click", () => set(!on()));
+  else target.addEventListener("click", (e) => { if (e.target.closest("[data-fullscreen]")) set(!on()); });
   document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === "f" || e.key === "F") { e.preventDefault(); set(!on()); }
-    else if (e.key === "Escape" && target.classList.contains("covers-page")) cover(false);
+    else if (e.key === "Escape" && on() && current() !== target) cover(false);
   });
   show();
   return { set, isOn: on };
@@ -342,6 +406,8 @@ window.SoraNav = SoraNav;
 (() => {
   const main = document.querySelector("main"), bar = document.getElementById("topbar");
   if (!main || !bar) return;
+  const home = document.body.hasAttribute("data-home");
+  if (home) setupFullscreen(document.documentElement);
   const visible = (b) => !b.closest(".hidden, [hidden]");
   const own = (sel) => [...main.querySelectorAll(sel)].filter((b) => !bar.contains(b));
   const pick = (sel) => own(sel).find(visible) || null;
@@ -352,12 +418,12 @@ window.SoraNav = SoraNav;
       b.classList.add("dup-ctl");
       if ([...row.children].every((c) => c.classList.contains("dup-ctl"))) row.classList.add("dup-bar");
     }
-    document.getElementById("tbFull").hidden = !own("[data-fullscreen]").length;
+    document.getElementById("tbFull").hidden = !home && !own("[data-fullscreen]").length;
   }
   mark();
   new MutationObserver(() => { if (own("[data-settings]:not(.dup-ctl), [data-fullscreen]:not(.dup-ctl)").length) mark(); }).observe(main, { childList: true, subtree: true });
   const appSettings = () => document.getElementById("settingsBtn")?.click();
-  document.getElementById("tbFull").addEventListener("click", () => pick("[data-fullscreen]")?.click());
+  if (!home) document.getElementById("tbFull").addEventListener("click", () => pick("[data-fullscreen]")?.click());
   document.getElementById("tbSettings").addEventListener("click", () => {
     const game = pick("[data-settings]");
     if (!game) return appSettings();

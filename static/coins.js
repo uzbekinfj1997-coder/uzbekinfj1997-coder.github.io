@@ -311,13 +311,15 @@ const SoraCoins = (() => {
     const home = () => document.getElementById("coinSlot") || document.body;      // the top bar's place for it (redesign 23.11.2026)
     home().append(pill);
     // in full screen it goes along, where it floats (the pages where coins are earned); a game's or a walk's full screen is its own
-    if (document.body.hasAttribute("data-coins-float")) for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { pill.classList.toggle("in-full", !!document.fullscreenElement); (document.fullscreenElement || home()).append(pill); });
+    if (document.body.matches("[data-coins-float]:not([data-home])")) for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { pill.classList.toggle("in-full", !!document.fullscreenElement); (document.fullscreenElement || home()).append(pill); });
     paint(false);
   }
   function paint(animate = true) {
     if (!pill) return;
     const n = state().balance, out = pill.querySelector(".coin-n");
     pill.setAttribute("aria-label", T("Your coins: {n}", { n: fmt(n) }));
+    // Even a repeat paint writes the final value. Stop older frames from overwriting it.
+    cancelAnimationFrame(raf);
     if (shown === null || !animate || n === shown) { shown = n; out.textContent = fmt(n); return; }
     const from = shown, diff = n - from, start = performance.now(), quiet = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     shown = n;
@@ -327,7 +329,6 @@ const SoraCoins = (() => {
     pill.append(plus);
     setTimeout(() => plus.remove(), 1600);
     pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump");
-    cancelAnimationFrame(raf);
     if (quiet) { out.textContent = fmt(n); return; }
     const step = (t) => {
       const f = Math.min(1, (t - start) / 900);

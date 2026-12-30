@@ -464,6 +464,7 @@ main { padding: 0 var(--space-12) 64px; max-width: 1440px; }
 .tb-gap { flex: 1; }
 .tb-icon { width: 40px; min-height: 40px; height: 40px; padding: 0; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-secondary); }
 .tb-icon:hover { color: var(--text-primary); background: var(--bg-elevated); border-color: var(--border-strong); }
+#tbFull:not([aria-pressed="true"]) svg:last-child, #tbFull[aria-pressed="true"] svg:first-child { display: none; }
 .tb-icon[hidden] { display: none; }
 .ico { width: 20px; height: 20px; flex: none; }
 .nav-back, body[data-coins-float] .nav-back { position: static; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border-subtle);
@@ -672,3 +673,27 @@ body.has-fullscreen[data-coins-float] .coin-pill { position: fixed; top: 10px; r
 [data-app="maryamxon"] .tool-card[data-book]:hover { border-color: var(--subject, var(--accent-primary)); }
 [data-book="algebra"] { --subject: #7c3aed; } [data-book="geometry"] { --subject: #2563eb; } [data-book="physics"] { --subject: #ea580c; }
 [data-book="chemistry"] { --subject: #059669; } [data-book="geography"] { --subject: #0891b2; }
+
+/* Keep the scene and controls reachable when phone browser bars change height. */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
+  main .walk, main .cr { min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  main .walk .walk-field, main .cr .cr-field {
+    height: min(76dvh, 700px); min-height: min(360px, 70dvh);
+  }
+  main .walk.is-fullscreen, main .cr.is-fullscreen {
+    height: 100dvh;
+    padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+             max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  }
+  main .walk.is-fullscreen .walk-field, main .cr.is-fullscreen .cr-field { min-height: 0; height: auto; }
+  main .walk .walk-bar .row { gap: 4px; }
+  main .walk .walk-bar button { padding: 4px 9px; min-height: 44px; }
+  main .walk .walk-menuwrap { padding: 8px; grid-template-columns: minmax(0, 1fr); align-items: safe center; }
+  main .walk .walk-menu { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  main .walk.is-fullscreen .walk-bar .hint { display: none; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  main .walk .walk-bar .hint { display: none; }
+  main .walk .walk-bar .row { flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
+  main .walk .walk-bar button { flex: none; white-space: nowrap; }
+}

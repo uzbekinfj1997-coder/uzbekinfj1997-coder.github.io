@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-app="robiyaxon" data-theme="light" data-plus>
+<html lang="en" data-app="robiyaxon" data-theme="monokai" data-plus>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,14 +24,14 @@
 <script src="/static/lang-ru.js"></script>
 <script src="/static/lang.js"></script>
 <script src="/static/players.js"></script>
-<script>window.SORA_DEFAULT_THEME = "light"; document.documentElement.dataset.theme = localStorage.getItem("theme") || window.SORA_DEFAULT_THEME;</script>
+<script>window.SORA_DEFAULT_THEME = "monokai"; document.documentElement.dataset.theme = localStorage.getItem("theme") || window.SORA_DEFAULT_THEME;</script>
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 <meta name="robots" content="noindex, nofollow">
 <script>window.SORA_EDITION = "robiyaxon"; window.SORA_STATIC = true; window.SORA_HOME = "/robiyaxon/";</script>
 <link rel="icon" href="/robiyaxon/icon-192.png">
 <link rel="manifest" href="/robiyaxon/app.webmanifest">
 <link rel="apple-touch-icon" href="/robiyaxon/icon-192.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#272822">
 <link rel="stylesheet" href="/static/app.css">
 
 <style>
@@ -40,6 +40,7 @@
   body.sq-focus main { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
   @media (max-width: 767px) { body.sq-focus .topbar { display: none; } body.sq-focus main { padding-top: calc(12px + env(safe-area-inset-top)); } }
 </style>
+<link rel="stylesheet" href="/static/personal.css">
 </head>
 
 
@@ -48,7 +49,9 @@
 <div class="app">
 <aside class="side">
   <a class="brand" href="/robiyaxon/"><span class="brand-mark">R</span>Robiyaxon</a>
+  
   <button class="player-btn" id="playerBtn" type="button" title="Change player, or add one" data-t-title data-app-name="Robiyaxon"><span class="player-avatar" id="playerAvatar" aria-hidden="true"></span><span class="player-text"><span class="ov-label" data-t>Player</span><span class="player-name" id="playerName"></span></span></button>
+  
   <a class="nav-item" href="/robiyaxon/"  data-t>Home</a>
   <a class="nav-item nav-account" href="/robiyaxon/account/" ><span aria-hidden="true">🪙</span> <span data-t>My account</span></a>
   
@@ -69,17 +72,20 @@
     
     <button class="small" id="settingsBtn" type="button" title="Theme, language, backup file" data-t data-t-title>Settings</button>
   </div>
+  
 </aside>
 <main>
   <header class="topbar" id="topbar">
     <span class="tb-back" id="backSlot"></span>
     <a class="tb-brand" href="/robiyaxon/"><span class="brand-mark">R</span><span>Robiyaxon</span></a>
     <span class="tb-title" data-t>Walks</span>
+    
     <span class="tb-gap"></span>
     <span class="tb-coins" id="coinSlot"></span>
+    
     <button class="tb-player" id="tbPlayer" type="button" title="Change player, or add one" aria-label="Change player, or add one" data-t-title onclick="document.getElementById('playerBtn').click()"><span id="tbAvatar"></span></button>
     <button class="tb-icon" id="tbSettings" type="button" title="Settings" aria-label="Settings" data-t-title><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button class="tb-icon" id="tbFull" type="button" title="Full screen" aria-label="Full screen" data-t-title hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+    <button class="tb-icon" id="tbFull" type="button" title="Full screen" aria-label="Full screen" data-t-title hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3v6h6M9 21v-6H3M15 9l6-6M9 15l-6 6"/></svg></button>
   </header>
   <div class="update-panel hidden" id="updatePanel">
     <div id="updateBody"></div>
@@ -88,6 +94,7 @@
   
   
   <div class="page-title"><h1 data-t>Walks</h1><p data-t>A walk round Masjid al-Haram in Makkah: the plaza below the clock tower, King Abdul Aziz Gate, the Mataf and the Kaaba, then Safa to Marwa. Built from OpenStreetMap and open-licence photographs. Works offline.</p></div>
+  
   
   
 <style>

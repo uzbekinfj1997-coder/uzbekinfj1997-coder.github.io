@@ -8,6 +8,7 @@
   const WAIT_MS = 2000, BEACON_LIMIT = 60000;   // browsers refuse larger bodies while a page is closing
   const JSON_HEADERS = { "Content-Type": "application/json" };
   let ready = false, sent = null, timer = null, keepStatus = false;
+  let busy = false, retry = WAIT_MS;
 
   const tracked = (k) => String(k).startsWith(PREFIX) && k !== MARK;
   function snapshot() {     // on a website with several apps, only this app's keys (SoraApp, in base.html)
@@ -36,52 +37,77 @@
     if (this === localStorage && tracked(k)) schedule();
   };
 
-  function schedule() {
-    clearTimeout(timer);
-    timer = setTimeout(sync, WAIT_MS);
+  // localStorage is the durable queue. Read it again on each attempt so newer
+  // progress supersedes failed writes, including after a reload.
+  function schedule(delay = WAIT_MS) {
+    if (NO_SERVER || timer !== null) return;
+    timer = setTimeout(() => { timer = null; sync(); }, delay);
   }
-  async function sync() {
-    if (!ready) return;
-    const body = JSON.stringify({ data: snapshot() });
-    if (body === sent) return;
+
+  async function sync(leaving = false) {
+    if (NO_SERVER || busy) return;
+    clearTimeout(timer);
+    timer = null;
+    busy = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    const signal = controller.signal;
     try {
-      const r = await api(API, { method: "POST", headers: JSON_HEADERS, body });
+      // Do not upload anything from a new browser until the restore check succeeds.
+      if (!ready) {
+        if (!localStorage.getItem(MARK)) {
+          const saved = await api(API, { signal, cache: "no-store" });
+          if (saved.data !== null && !validData(saved.data)) throw new Error("Invalid backup");
+          const have = snapshot(), missing = Object.keys(saved.data || {}).filter((k) => !(k in have));
+          for (const k of missing) setItem.call(localStorage, k, saved.data[k]);
+          setItem.call(localStorage, MARK, "1");
+          if (missing.length) {
+            sessionStorage.setItem(RESTORED, String(saved.saved_at));
+            location.reload();
+            return;
+          }
+        }
+        ready = true;
+        retry = WAIT_MS;
+        if (!leaving) return schedule();
+      }
+      const data = snapshot(), body = JSON.stringify({ data });
+      if (body === sent) return;
+      const keepalive = leaving && new Blob([body]).size < BEACON_LIMIT;
+      const r = await api(API, { method: "POST", headers: JSON_HEADERS, body, keepalive, signal });
+      if (!r.saved && Object.keys(data).length) throw new Error("Backup declined");
       sent = body;
+      retry = WAIT_MS;
       if (r.saved && !keepStatus) status(`Your progress is kept in this browser and copied to this computer (last copy ${stamp(r.saved_at)}).`);
-      keepStatus = false;   // "restored" stays up until the next real change
-    } catch {
-      status("Your progress is kept in this browser, but the copy on this computer could not be updated.", true);
+      keepStatus = false;
+      if (JSON.stringify({ data: snapshot() }) !== sent) schedule(0);
+    } catch (error) {
+      if (error.name === "QuotaExceededError") warnFull();
+      status("Your progress is kept in this browser. The backup will retry automatically.", true);
+      // Even a failed response can follow a successful disk write.
+      sent = null;
+      clearTimeout(timer);
+      timer = null;
+      schedule(retry);
+      retry = Math.min(retry * 2, 60000);
+    } finally {
+      clearTimeout(timeout);
+      busy = false;
     }
   }
-  // leaving the page: there may be no time for the normal wait
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "hidden" || !ready) return;
-    clearTimeout(timer);
-    const body = JSON.stringify({ data: snapshot() });
-    if (body === sent) return;
-    if (body.length < BEACON_LIMIT) { fetch(API, { method: "POST", headers: JSON_HEADERS, body, keepalive: true }).then(() => { sent = body; }).catch(() => {}); }
-    else sync();
-  });
 
-  // ---------- start: a new or wiped browser first takes back what the copy has ----------
-  async function start() {
+  const validData = (data) => data && typeof data === "object" && !Array.isArray(data) &&
+    Object.entries(data).every(([k, v]) => tracked(k) && typeof v === "string");
+
+  function start() {
     if (NO_SERVER) { status(tr("Your progress is kept in this browser. Now and then, save a backup file in Settings to keep it safe.")); return; }
     const restored = sessionStorage.getItem(RESTORED);
     if (restored) { keepStatus = true; sessionStorage.removeItem(RESTORED); status(`Your progress was restored from the copy on this computer (saved ${stamp(Number(restored))}).`); }
-    if (!localStorage.getItem(MARK)) {
-      let saved;
-      try { saved = await api(API); } catch { return; }   // no answer: change nothing, try again next time
-      const have = snapshot(), missing = Object.keys(saved.data || {}).filter((k) => !(k in have));
-      setItem.call(localStorage, MARK, "1");
-      if (missing.length) {
-        for (const k of missing) setItem.call(localStorage, k, saved.data[k]);
-        sessionStorage.setItem(RESTORED, String(saved.saved_at));
-        location.reload();
-        return;
-      }
-    }
-    ready = true;
-    schedule();
+    window.addEventListener("online", () => sync());
+    window.addEventListener("pagehide", () => sync(true));
+    window.addEventListener("pageshow", (e) => { if (e.persisted) sync(); });
+    document.addEventListener("visibilitychange", () => sync(document.hidden));
+    sync();
   }
 
   // ---------- by hand: a file to keep somewhere safe, and restoring from one ----------
@@ -95,15 +121,27 @@
     let parsed;
     try { parsed = JSON.parse(await file.text()); } catch { parsed = null; }
     const data = parsed?.data;
-    if (!data || typeof data !== "object" || !Object.keys(data).length || !Object.entries(data).every(([k, v]) => tracked(k) && typeof v === "string")) {
+    if (!validData(data) || !Object.keys(data).length) {
       return alert(tr("This is not a Sora progress file."));
     }
     const when = parsed.saved_at ? tr(" saved {when}", { when: stamp(parsed.saved_at) }) : "";
     if (!confirm(tr("Replace the progress in this browser with the copy{when}?", { when }))) return;
-    for (const k of Object.keys(snapshot())) removeItem.call(localStorage, k);
-    for (const [k, v] of Object.entries(data)) setItem.call(localStorage, k, v);
-    setItem.call(localStorage, MARK, "1");
-    try { await api(API, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ data }) }); } catch { /* the next change tries again */ }
+    // Keep the current progress recoverable if the imported file exceeds quota.
+    const previous = snapshot(), mark = localStorage.getItem(MARK);
+    function replace(values) {
+      for (const k of Object.keys(snapshot())) removeItem.call(localStorage, k);
+      for (const [k, v] of Object.entries(values)) setItem.call(localStorage, k, v);
+    }
+    try {
+      replace(data);
+      setItem.call(localStorage, MARK, "1");
+    } catch {
+      if (!mark) removeItem.call(localStorage, MARK);
+      replace(previous);
+      warnFull();
+      return;
+    }
+    await sync(true);
     location.reload();
   }
   document.addEventListener("click", (e) => {

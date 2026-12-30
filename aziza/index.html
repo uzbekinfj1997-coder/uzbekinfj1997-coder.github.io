@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-app="aziza" data-theme="light">
+<html lang="en" data-app="aziza" data-theme="monokai">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,15 +24,16 @@
 
 <script src="/static/lang.js"></script>
 <script src="/static/players.js"></script>
-<script>window.SORA_DEFAULT_THEME = "light"; document.documentElement.dataset.theme = localStorage.getItem("theme") || window.SORA_DEFAULT_THEME;</script>
+<script>window.SORA_DEFAULT_THEME = "monokai"; document.documentElement.dataset.theme = localStorage.getItem("theme") || window.SORA_DEFAULT_THEME;</script>
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 <meta name="robots" content="noindex, nofollow">
 <script>window.SORA_EDITION = "aziza"; window.SORA_STATIC = true; window.SORA_HOME = "/aziza/";</script>
 <link rel="icon" href="/aziza/icon-192.png">
 <link rel="manifest" href="/aziza/app.webmanifest">
 <link rel="apple-touch-icon" href="/aziza/icon-192.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#272822">
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/personal.css">
 </head>
 
 
@@ -41,7 +42,9 @@
 <div class="app">
 <aside class="side">
   <a class="brand" href="/aziza/"><span class="brand-mark">A</span>Aziza</a>
+  
   <button class="player-btn" id="playerBtn" type="button" title="Change player, or add one" data-t-title data-app-name="Aziza"><span class="player-avatar" id="playerAvatar" aria-hidden="true"></span><span class="player-text"><span class="ov-label" data-t>Player</span><span class="player-name" id="playerName"></span></span></button>
+  
   <a class="nav-item" href="/aziza/" aria-current="page" data-t>Home</a>
   <a class="nav-item nav-account" href="/aziza/account/" ><span aria-hidden="true">🪙</span> <span data-t>My account</span></a>
   
@@ -64,17 +67,22 @@
     
     <button class="small" id="settingsBtn" type="button" title="Theme, language, backup file" data-t data-t-title>Settings</button>
   </div>
+  
 </aside>
 <main>
   <header class="topbar" id="topbar">
     <span class="tb-back" id="backSlot"></span>
     <a class="tb-brand" href="/aziza/"><span class="brand-mark">A</span><span>Aziza</span></a>
     
+    
+    <div class="welcome desktop"><h1 id="greeting">Aziza</h1><span data-t>Your subjects, games and walks, in one place.</span></div>
+    
     <span class="tb-gap"></span>
     <span class="tb-coins" id="coinSlot"></span>
+    
     <button class="tb-player" id="tbPlayer" type="button" title="Change player, or add one" aria-label="Change player, or add one" data-t-title onclick="document.getElementById('playerBtn').click()"><span id="tbAvatar"></span></button>
     <button class="tb-icon" id="tbSettings" type="button" title="Settings" aria-label="Settings" data-t-title><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button class="tb-icon" id="tbFull" type="button" title="Full screen" aria-label="Full screen" data-t-title hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+    <button class="tb-icon" id="tbFull" type="button" title="Full screen" aria-label="Full screen" data-t-title hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3v6h6M9 21v-6H3M15 9l6-6M9 15l-6 6"/></svg></button>
   </header>
   <div class="update-panel hidden" id="updatePanel">
     <div id="updateBody"></div>
@@ -83,56 +91,104 @@
   
   
   
-<style>
-  /* coins on Home (19.11.2026): the balance and what's still to win, then each subject's on its card */
-  .home-coins { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); margin: 0 0 var(--space-6); padding: var(--space-4) var(--space-6);
-    background: linear-gradient(135deg, color-mix(in srgb, #ffc83d 14%, var(--bg-200)), var(--bg-200)); border: 2px solid color-mix(in srgb, #ffc83d 45%, var(--line));
-    border-radius: 18px; color: inherit; text-decoration: none; }
-  .home-coins:hover { border-color: #ffc83d; }
-  .home-coins > span { display: grid; gap: 2px; }
-  .home-coins small { color: var(--ink-muted); font-size: 13px; }
-  .home-coins .go { margin-left: auto; font-weight: 750; color: var(--accent-text); }
-  .home-pot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: var(--space-2) 0; }
-</style>
-<div class="page-title">
-  <h1>Aziza</h1>
-  <p data-t>Your subjects, games and walks, in one place.</p>
+  
+<h1 class="phone today" data-t>Today</h1>
+<section class="continue">
+  <div>
+    <span class="eyebrow desktop" data-t>Current focus</span>
+    <h2 id="focusName" data-t>Surah Numbers</h2>
+    <div class="completion"><strong id="percent"></strong><span id="due" class="due" hidden></span></div>
+    <progress id="complete" aria-labelledby="focusName" value="0" max="1"></progress>
+    <div id="done" class="metric"></div>
+    <div class="resume-actions">
+      <a class="start" id="resume" href="/aziza/study-quest/surahs/"><span id="action" data-t>Start studying</span> →</a>
+      <a href="/aziza/account/"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg><span data-t>My account</span></a>
+    </div>
+  </div>
+  <aside class="goal desktop" id="homeCoins">
+    <strong data-t>Your coins</strong><b class="metric" id="balance"></b>
+    <span class="metric" id="tierName"></span><span id="remaining"></span>
+  </aside>
+</section>
+<div class="resume-grid site-grid">
+  
+  <section class="studies">
+    <h2><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span data-t>Study</span></h2>
+    
+    
+    
+    <a class="resume-item" href="/aziza/study-quest/surahs/" title="The 114 surahs of the Quran and their numbers, both ways: cards, then quizzes against the clock, with reviews on a schedule." data-book="surahs">
+      <span class="entry-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span>
+      <span class="entry-label"><strong data-t>Surah Numbers</strong><small></small></span>
+      <span class="category">→</span>
+    </a>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+  </section>
+  
+  <section class="games">
+    <h2><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg><span data-t>Games</span></h2>
+    
+    
+    
+    
+    
+    
+    <a class="resume-item" href="/aziza/surah-duel/" title="Challenge each other on the surahs: a duel set up your way, the same questions for both of you, and each other&#39;s results as they come in.">
+      <span class="entry-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg></span>
+      <span class="entry-label"><strong data-t>Surah Duel</strong><small></small></span>
+      <span class="category">→</span>
+    </a>
+    
+    
+    
+    
+    <a class="resume-item" href="/aziza/2048/" title="A short break: slide the tiles, merge equal numbers and reach 2048. Arrow keys or WASD on a computer, swipe on a touch screen.">
+      <span class="entry-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span>
+      <span class="entry-label"><strong data-t>2048 (game)</strong><small></small></span>
+      <span class="category">→</span>
+    </a>
+    
+    
+    
+    
+    
+  </section>
+  
+  <section class="trips">
+    <h2><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.1 6.3 9.9 4.2a2 2 0 0 0-1.8 0L3.6 6.5A1 1 0 0 0 3 7.4v12a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.3a1 1 0 0 0 .6-.9v-12a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0z"/><path d="M15 6.8v14M9 3.2v14"/></svg><span data-t>Walks</span></h2>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <a class="resume-item" href="/aziza/walks/" title="A walk round Masjid al-Haram in Makkah: the plaza below the clock tower, King Abdul Aziz Gate, the Mataf and the Kaaba, then Safa to Marwa. Built from OpenStreetMap and open-licence photographs. Works offline.">
+      <span class="entry-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.1 6.3 9.9 4.2a2 2 0 0 0-1.8 0L3.6 6.5A1 1 0 0 0 3 7.4v12a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.3a1 1 0 0 0 .6-.9v-12a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0z"/><path d="M15 6.8v14M9 3.2v14"/></svg></span>
+      <span class="entry-label"><strong data-t>Walks</strong><small></small></span>
+      <span class="category">→</span>
+    </a>
+    
+    
+  </section>
+  
 </div>
-<div id="homeCoins"></div>
-
-<h2 class="topic-head" data-t>Quran</h2>
-<div class="tools">
   
-  
-  <a class="tool-card compact" href="/aziza/study-quest/surahs/" title="The 114 surahs of the Quran and their numbers, both ways: cards, then quizzes against the clock, with reviews on a schedule.&#10;Input: Nothing to upload: the game runs in the browser" data-book="surahs">
-    <h3 data-t>Surah Numbers</h3><span class="open">→</span>
-  </a>
-  
-  
-  <a class="tool-card compact" href="/aziza/surah-duel/" title="Challenge each other on the surahs: a duel set up your way, the same questions for both of you, and each other&#39;s results as they come in.&#10;Input: Nothing to upload: the duels are kept online for the two of you">
-    <h3 data-t>Surah Duel</h3><span class="open">→</span>
-  </a>
-  
-</div>
-
-<h2 class="topic-head" data-t>Games</h2>
-<div class="tools">
-  
-  
-  <a class="tool-card compact" href="/aziza/2048/" title="A short break: slide the tiles, merge equal numbers and reach 2048. Arrow keys or WASD on a computer, swipe on a touch screen.&#10;Input: Nothing to upload: the game runs in the browser">
-    <h3 data-t>2048 (game)</h3><span class="open">→</span>
-  </a>
-  
-  
-  <a class="tool-card compact" href="/aziza/walks/" title="A walk round Masjid al-Haram in Makkah: the plaza below the clock tower, King Abdul Aziz Gate, the Mataf and the Kaaba, then Safa to Marwa. Built from OpenStreetMap and open-licence photographs. Works offline.&#10;Input: Nothing to upload: the walks run in the browser">
-    <h3 data-t>Walks</h3><span class="open">→</span>
-  </a>
-  
-</div>
-
-<div class="tools">
-  
-</div>
 
 </main>
 </div>
@@ -166,26 +222,49 @@
 <script>window.SORA_ACCOUNT_PAGE = "/aziza/account/"; window.SORA_BOOK_NAMES = {"surahs": "Surah Numbers"}; window.SORA_CLUB_URL = "https://tiluser.org/tg/ameen_bot/webhook"; window.SORA_CLUB_PAGE = "/aziza/surah-duel/";</script>
 <script src="/static/coins.js"></script>
 
-
 <script src="/static/study/surahs.js"></script>
+
 <script>
 (() => {
-  const SC = window.SoraCoins, o = SC.playing(), books = window.StudyBooks || [], fmt = SC.fmt;
-  let toWin = 0, today = 0;
-  for (const card of document.querySelectorAll(".tool-card[data-book]")) {
-    const id = card.dataset.book, b = books.find((x) => x.id === id), sum = b ? SC.bookSummary(b, SC.progressOf(b), o) : SC.studies()[id];
-    if (!sum) continue;
-    if (b) SC.noteBook(id, sum);
-    toWin += sum.total; today += sum.today;
-    card.querySelector(".open").before(el("span", { class: "home-pot" }, el("span", { class: "coin-pot" }, `🪙 ${fmt(sum.total)}`),
-      sum.today ? el("span", { class: "coin-tag hot" }, tr("today 🪙 {n}", { n: fmt(sum.today) })) : ""));
+  const coins = SoraCoins, options = coins.playing(), state = coins.state();
+  const tier = coins.tierOf(state.earned);
+  document.addEventListener("DOMContentLoaded", () => {
+    $("greeting").textContent = tr("Welcome back, {name}", {name: $("playerName").textContent});
+  });
+  $("balance").textContent = "🪙 " + coins.fmt(state.balance);
+  $("tierName").textContent = tier.icon + " " + tr(tier.name);
+  let remaining = 0, focus, priority = -1;
+  for (const card of document.querySelectorAll(".resume-item[data-book]")) {
+    const book = window.StudyBooks.find(b => b.id === card.dataset.book);
+    if (!book) continue;
+    const sum = coins.bookSummary(book, coins.progressOf(book), options);
+    coins.noteBook(book.id, sum);
+    remaining += sum.total;
+    card.querySelector("small").textContent = "🪙 " + coins.fmt(sum.total);
+    card.querySelector(".category").textContent = sum.passed + "/" + sum.stages;
+    const rank = sum.due ? 3 : sum.finished ? 0 : sum.rounds ? 2 : 1;
+    if (rank > priority) {
+      priority = rank;
+      focus = sum;
+      $("resume").href = card.href;
+      $("focusName").dataset.tSrc = card.querySelector("strong").dataset.tSrc || card.querySelector("strong").textContent;
+      $("focusName").textContent = tr($("focusName").dataset.tSrc);
+    }
   }
-  const s = SC.state(), t = SC.tierOf(s.earned);
-  document.getElementById("homeCoins").replaceChildren(el("a", { class: "home-coins", href: window.SORA_ACCOUNT_PAGE },
-    el("span", { class: "coin-pot big" }, `🪙 ${fmt(s.balance)}`),
-    el("span", {}, el("b", {}, tr("Your coins")), el("small", {}, `${t.icon} ${tr(t.name)}`)),
-    toWin ? el("span", {}, el("b", {}, tr("🪙 {n} still to win", { n: fmt(toWin) })), el("small", {}, today ? tr("today 🪙 {n}", { n: fmt(today) }) : tr("in your subjects"))) : "",
-    el("span", { class: "go" }, tr("My account"))));
+  $("remaining").textContent = tr("🪙 {n} still to win", {n: coins.fmt(remaining)});
+  if (!focus) return;
+  $("complete").max = focus.stages || 1;
+  $("complete").value = focus.passed;
+  $("percent").textContent = Math.round($("complete").position * 100) + "%";
+  $("done").textContent = tr("Stages completed") + " · " + focus.passed + " / " + focus.stages;
+  if (focus.due) {
+    $("due").hidden = false;
+    $("due").textContent = tr("Due for review") + " · " + focus.due;
+  }
+  if (focus.rounds) {
+    $("action").dataset.tSrc = "Continue studying";
+    $("action").textContent = tr("Continue studying");
+  }
 })();
 </script>
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-app="public" data-theme="light">
+<html lang="en" data-app="public" data-theme="monokai">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,15 +24,16 @@
 
 <script src="/static/lang.js"></script>
 <script src="/static/players.js"></script>
-<script>window.SORA_DEFAULT_THEME = "light"; document.documentElement.dataset.theme = localStorage.getItem("theme") || window.SORA_DEFAULT_THEME;</script>
+<script>window.SORA_DEFAULT_THEME = "monokai"; document.documentElement.dataset.theme = localStorage.getItem("theme") || window.SORA_DEFAULT_THEME;</script>
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 <meta name="robots" content="noindex, nofollow">
 <script>window.SORA_EDITION = "public"; window.SORA_STATIC = true; window.SORA_HOME = "/";</script>
 <link rel="icon" href="/icon-192.png">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#272822">
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/personal.css">
 </head>
 
 
@@ -41,7 +42,9 @@
 <div class="app">
 <aside class="side">
   <a class="brand" href="/"><span class="brand-mark">S</span>Sora</a>
+  
   <button class="player-btn" id="playerBtn" type="button" title="Change player, or add one" data-t-title data-app-name="Sora"><span class="player-avatar" id="playerAvatar" aria-hidden="true"></span><span class="player-text"><span class="ov-label" data-t>Player</span><span class="player-name" id="playerName"></span></span></button>
+  
   <a class="nav-item" href="/"  data-t>Home</a>
   <a class="nav-item nav-account" href="/account/" ><span aria-hidden="true">🪙</span> <span data-t>My account</span></a>
   
@@ -62,17 +65,20 @@
     
     <button class="small" id="settingsBtn" type="button" title="Theme, language, backup file" data-t data-t-title>Settings</button>
   </div>
+  
 </aside>
 <main>
   <header class="topbar" id="topbar">
     <span class="tb-back" id="backSlot"></span>
     <a class="tb-brand" href="/"><span class="brand-mark">S</span><span>Sora</span></a>
     <span class="tb-title" data-t>2048 (game)</span>
+    
     <span class="tb-gap"></span>
     <span class="tb-coins" id="coinSlot"></span>
+    
     <button class="tb-player" id="tbPlayer" type="button" title="Change player, or add one" aria-label="Change player, or add one" data-t-title onclick="document.getElementById('playerBtn').click()"><span id="tbAvatar"></span></button>
     <button class="tb-icon" id="tbSettings" type="button" title="Settings" aria-label="Settings" data-t-title><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button class="tb-icon" id="tbFull" type="button" title="Full screen" aria-label="Full screen" data-t-title hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+    <button class="tb-icon" id="tbFull" type="button" title="Full screen" aria-label="Full screen" data-t-title hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3v6h6M9 21v-6H3M15 9l6-6M9 15l-6 6"/></svg></button>
   </header>
   <div class="update-panel hidden" id="updatePanel">
     <div id="updateBody"></div>
@@ -81,6 +87,7 @@
   
   
   <div class="page-title"><h1 data-t>2048 (game)</h1><p data-t>A short break: slide the tiles, merge equal numbers and reach 2048. Arrow keys or WASD on a computer, swipe on a touch screen.</p></div>
+  
   
   
 <style>
@@ -158,6 +165,26 @@
     .g2048.is-fullscreen { grid-template-columns: minmax(0, 1fr); align-content: start; }
     .g2048.is-fullscreen .board { max-width: calc(100vh - 190px); margin: 0 auto; }
     .g-side { order: -1; }
+    .g-side .help { display: none; }
+  }
+  @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+    .g2048 { gap: 10px; --gap: 6px; }
+    .g-side { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .g-side .stats, .g-side .row { grid-column: 1 / -1; }
+    .g-side .stat { min-width: 0; padding: 5px 10px; }
+    .g-side .stat .v { overflow-wrap: anywhere; }
+    .g-side button { min-height: 44px; padding: 4px 8px; }
+    .g2048 .overlay { padding: 10px; gap: 6px; overflow: auto; align-content: safe center; }
+    .g2048 .overlay h2 { font-size: 22px; line-height: 1.15; }
+    .g2048 .overlay .row { gap: 4px; }
+  }
+  @media (orientation: landscape) and (min-width: 480px) and (max-height: 500px) {
+    .g2048, .g2048.is-fullscreen {
+      grid-template-columns: minmax(0, calc(100dvh - 32px)) minmax(190px, 36%);
+      justify-content: center; align-items: center;
+    }
+    .g2048.is-fullscreen .board { max-width: 100%; }
+    .g-side { order: 0; }
     .g-side .help { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {

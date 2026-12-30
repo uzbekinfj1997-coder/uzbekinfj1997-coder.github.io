@@ -1,35 +1,19 @@
 /* Study Quest: learn a book chapter by chapter as a game. Each list is a stage: look at the cards, then play the quiz
    (pick the right answer against the clock, with hearts and combos). 80 % passes the stage, opens the next one and
    puts it on a review schedule; a chapter ends with a boss round of questions from all its lists. Points raise your
-   rank. Books come from study/*.js and from list files imported in Memory Palace. Everything is kept in this browser.
+   rank. Books come from study/*.js. Everything is kept in this browser.
    Coins (18.11.2026; every app since 19.11.2026): rounds earn them (roundCoins; static/coins.js keeps them), every stage, chapter,
    final round, review and the subject itself shows what it can still give (its pot, in gold), a round counts its coins as you answer
    and shows them against what it could give, and each subject has a Reviews section: what's due, played one after another. */
 "use strict";
 // the books are put into the app's language by study/books-lang.js, loaded before this file
 const StudyCore = (() => {
-  const DAY = 864e5, PASS = 0.8, KEY = window.SORA_BOOK ? `sora.studyQuest.${window.SORA_BOOK}.v1` : "sora.studyQuest.v1", IMPORT_KEY = "sora.memoryPalace.imported.v1";
+  const DAY = 864e5, PASS = 0.8, KEY = window.SORA_BOOK ? `sora.studyQuest.${window.SORA_BOOK}.v1` : "sora.studyQuest.v1";
   // review gaps in days, capped at 12 so every passed stage comes back several times before the exam
   const INTERVALS = [1, 3, 6, 12];
-  // ranks: an audit firm's for Sora personal (SBR); a school's on the websites (Maryamxon's subjects)
-  const RANKS = window.SORA_STATIC ? [[0, "Beginner"], [1500, "Learner"], [5000, "Explorer"], [12000, "Achiever"], [25000, "Expert"],
-                 [45000, "Master"], [75000, "Champion"], [120000, "Scholar"], [200000, "Genius"]]
-    : [[0, "Trainee"], [1500, "Junior"], [5000, "Semi-senior"], [12000, "Senior"], [25000, "Assistant manager"],
-                 [45000, "Manager"], [75000, "Senior manager"], [120000, "Director"], [200000, "Partner"]];
-
-  // the books: built in, then those imported in Memory Palace (book -> sections as chapters)
-  function books() {
-    const out = [...(window.StudyBooks || [])];
-    if (window.SORA_BOOK) return out;     // a game of one book (a subject, Surah Numbers): just that book
-    let imp = [];
-    try { imp = JSON.parse(localStorage.getItem(IMPORT_KEY) || "[]") || []; } catch { /* none */ }
-    for (const name of [...new Set(imp.map((k) => k.book))]) {
-      const mine = imp.filter((k) => k.book === name), sections = [...new Set(mine.map((k) => k.section || ""))];
-      out.push({ id: `imp:${name}`, name, title: "Imported list file", about: "Imported in Memory Palace", imported: true,
-        chapters: sections.map((s, i) => ({ n: i + 1, title: s || name, lists: mine.filter((k) => (k.section || "") === s) })) });
-    }
-    return out;
-  }
+  const RANKS = [[0, "Beginner"], [1500, "Learner"], [5000, "Explorer"], [12000, "Achiever"], [25000, "Expert"],
+                 [45000, "Master"], [75000, "Champion"], [120000, "Scholar"], [200000, "Genius"]];
+  const books = () => [...(window.StudyBooks || [])];
 
   function load() {
     try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.lists) return { xp: 0, streak: { last: null, days: 0 }, ...s }; } catch { /* fresh */ }
@@ -90,32 +74,15 @@ const StudyCore = (() => {
   const stars = (score) => (score >= 0.95 ? 3 : score >= PASS ? 2 : score >= 0.6 ? 1 : 0);
   // a finished round: best stars kept; passing moves the list along the review schedule, missing brings it back today
   // mode "recall" (typed or self-checked) moves a passed stage to a longer gap; "choice" (picking) only keeps it fresh,
-  // the same rule as Memory Palace (PalaceCore.advance), so both games keep one schedule
+  // using the shared scheduling rules in PalaceCore.advance
   function record(prog, id, score, gained, now = Date.now(), mode = "recall") {
     const l = PalaceCore.studyEntry(prog, id);
     l.plays++; l.last = now; l.best = Math.max(l.best, score); l.stars = Math.max(l.stars, stars(score));
     PalaceCore.advance(l, score, mode === "choice", now, INTERVALS, true);
-    syncPalace(id, score, mode, now);
     prog.xp += gained;
     const today = startOfDay(now), s = prog.streak;
     if (s.last !== today) { s.days = s.last === today - DAY ? s.days + 1 : 1; s.last = today; }
     return l;
-  }
-  // a stage also stored in a Memory Palace: the same session moves that list's schedule too
-  function palaceList(id) {
-    try {
-      const st = JSON.parse(localStorage.getItem(PalaceCore.KEY) || "null");
-      const list = st && Object.values(st.lists || {}).find((x) => x.packId === id && !x.done);
-      return list ? { st, list } : null;
-    } catch { return null; }
-  }
-  function syncPalace(id, score, mode, now) {
-    const found = palaceList(id);
-    if (!found) return;
-    let plan = "standard";
-    try { plan = JSON.parse(localStorage.getItem("sora.settings.memory-palace") || "{}").plan || plan; } catch { /* default */ }
-    PalaceCore.recordScore(found.st, found.list.id, score, now, plan, mode, "study");
-    PalaceCore.save(found.st);
   }
   const passed = (prog, id) => (prog.lists[id]?.best || 0) >= PASS;
   const due = (prog, ids, now = Date.now()) => ids.filter((id) => prog.lists[id]?.due != null && prog.lists[id].due <= now);
@@ -269,7 +236,7 @@ const StudyCore = (() => {
     return prog;
   }
 
-  return { LADDER, cardStep, migrateCards, hardParts, hardOk, canonUnits, noteCard, mixPool, mixDraw, MIX_TRACKS, kindOf, answerOf, palaceList, isStem, sentence, plan, planToday, planNext, dayOf, DAY, PASS, KEY, IMPORT_KEY, INTERVALS, RANKS, books, load, save, startOfDay, shuffle, questions, points, stars, record, passed, due, rank };
+  return { LADDER, cardStep, migrateCards, hardParts, hardOk, canonUnits, noteCard, mixPool, mixDraw, MIX_TRACKS, kindOf, answerOf, isStem, sentence, plan, planToday, planNext, dayOf, DAY, PASS, KEY, INTERVALS, RANKS, books, load, save, startOfDay, shuffle, questions, points, stars, record, passed, due, rank };
 })();
 window.StudyCore = StudyCore;
 
@@ -319,7 +286,13 @@ window.StudyCore = StudyCore;
   const starRow = (n) => el("span", { class: "sq-stars", "aria-label": tr("{n} of 3 stars", { n }) }, ...[1, 2, 3].map((k) => el("i", { class: k <= n ? "on" : "" })));
   function view(...children) {
     clearInterval(timer); timer = null; main.replaceChildren(...children);
-    if (PLUS) document.body.classList.toggle("sq-focus", screen === "cards" || screen === "quiz");    // nothing but the round on screen
+    if (!FRIENDS) {
+      const writing = ["written", "attempt", "wfinish"].includes(screen);
+      $(writing ? "writtenLink" : "learnLink")?.setAttribute("aria-current", "page");
+      $(writing ? "learnLink" : "writtenLink")?.removeAttribute("aria-current");
+      root.dataset.screen = screen;
+    }
+    if (PLUS || !FRIENDS) document.body.classList.toggle("sq-focus", screen === "cards" || screen === "quiz");    // nothing but the round on screen
     window.SoraNav?.changed();
   }
   // where a screen sits, for going back one step (SoraNav: the ← button, a round's ✕, the phone's back gesture)
@@ -551,7 +524,7 @@ window.StudyCore = StudyCore;
     const msg = el("span", { class: "sq-err" });
     const go = () => linkCode(input.value).then(() => after(), (e) => { msg.textContent = e.message; });
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-    return el("div", { class: "sq-link" }, el("p", {}, "Link Study Quest to Claude once, and every answer you finish goes for marking by itself. Paste the code from Claude's message here:"),
+    return el("div", { class: "sq-link" }, el("p", {}, "Link Studies to Claude once, and every answer you finish goes for marking by itself. Paste the code from Claude's message here:"),
       el("div", { class: "row" }, input, btn("Link", go, true, "small")), msg);
   }
   // a row's buttons in Written practice: a finished answer not sent yet can be sent; a marked one can be read; otherwise start or carry on
@@ -905,7 +878,7 @@ window.StudyCore = StudyCore;
         COINS ? subjectPot(SC.bookSummary(b, prog, o)) : ""),
       p ? el("section", { class: "sq-plan" }, el("b", {}, p.days > 0 ? `${p.days} day${p.days === 1 ? "" : "s"} to the exam` : p.days === 0 ? "The exam is today. Good luck!" : "The exam date has passed"),
         p.days > 0 ? el("span", {}, new Date(p.exam).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })) : "",
-        el("span", { class: "sq-passed" }, p.left ? (planOn ? `Study Quest: ${p.total - p.left} of ${p.total} stages passed`
+        el("span", { class: "sq-passed" }, p.left ? (planOn ? `Studies: ${p.total - p.left} of ${p.total} stages passed`
           : `${p.total - p.left} of ${p.total} stages passed · pass ${p.perDay} new stage${p.perDay === 1 ? "" : "s"} a day${p.days > 7 ? ", then use the last week for review" : ""}`) : `All ${p.total} stages passed: keep up the reviews`),
         p.days >= 0 && p.days <= 10 && p.total > p.left ? btn("Final sweep: review every passed stage", () => sweep(b), false, "small") : "") : "",
       // the mixed quiz needs two chapters, so a book with one so far doesn't show it; the reviews are the Reviews bar's, but for a book
@@ -937,7 +910,7 @@ window.StudyCore = StudyCore;
   const BOT = "Ameen_Audit_Manager_bot", ASKED_KEY = "sora.studyQuest.asked.v1";
   const asked = () => { try { return JSON.parse(localStorage.getItem(ASKED_KEY) || "[]") || []; } catch { return []; } };
   function askText(it, where, given, ok) {
-    const lines = [`Study Quest question: ${where}`, `Card: ${C.sentence(it)}`, it.why ? `Explanation: ${it.why}` : "",
+    const lines = [`${FRIENDS ? "Study Quest" : "Studies"} question: ${where}`, `Card: ${C.sentence(it)}`, it.why ? `Explanation: ${it.why}` : "",
       given !== undefined ? `My answer: ${given || "(none)"} (${ok ? "right" : "wrong"})` : ""].filter(Boolean);
     return `${lines.join("\n")}\n\nMy question: `;
   }
@@ -1032,13 +1005,6 @@ window.StudyCore = StudyCore;
         return x; }));
   }
 
-  // a stage can be stored along a route in Memory Palace (the method of loci); once stored, recall it there
-  function palaceButton(l) {
-    // only stages that are real lists or checklists (tagged "palace") go along a route
-    if (!l.palace || l.items.length > 15 || l.items.some((it) => C.kindOf(it) !== "sentence")) return "";
-    return "";      // Memory Palace was removed (23.11.2026): nothing to store a stage in
-  }
-
   const TRACKS = [["know", "Know", "definitions, concepts"], ["structure", "Structure", "steps, proformas"],
     ["compare", "Compare", "alike but different"], ["watch", "Watch out", "nuances, traps"], ["apply", "Apply", "scenarios"]];
 
@@ -1063,7 +1029,7 @@ window.StudyCore = StudyCore;
             : C.passed(prog, l.id) ? `${tr("✓ Passed · best {n} %", { n: Math.round(p.best * 100) })}${p.due ? tr(" · review {when}", { when: when(p.due) }) : ""}`
             : p?.plays ? tr("Played · best {n} % · not passed yet (80 % needed)", { n: Math.round(p.best * 100) })
             : tr("Not started · {n} {items}", { n: l.items.length, items: tr.n(l.items.length, "item", "items") })),
-          ok ? el("div", { class: "row" }, btn(tr("Cards"), () => cards(b, c, l), false, "small"), btn(tr("Play"), () => quiz(b, c, l), true, "small"), palaceButton(l)) : ""));
+          ok ? el("div", { class: "row" }, btn(tr("Cards"), () => cards(b, c, l), false, "small"), btn(tr("Play"), () => quiz(b, c, l), true, "small")) : ""));
       }))))),
       el("div", { class: "sq-stages" }, c.lists.length > 1 ? el("section", { class: `sq-stage boss ${allPassed || !S.order ? "" : "locked"}`.trim() },
         el("div", { class: "sq-stage-head" }, el("span", { class: "n" }, "★"), el("b", {}, tr("Boss round")), starRow(boss?.stars || 0)),
@@ -1085,7 +1051,6 @@ window.StudyCore = StudyCore;
       chapterFigs(c),
       PLUS && c.norms ? el("div", { class: "row sq-normsrow" }, btn(tr("📋 Norms table"), () => normsView(b, c), true), el("small", { class: "hint" }, tr("Every value of this chapter, with a search"))) : "",
       ...stageBoard(b, c),
-      // Memory Palace is Sora personal's: the websites don't carry it
       el("div", { class: "row sq-foot" }, btn(`← ${partsName(b)}`, home, false, "link"), ""));
   }
 
@@ -1176,6 +1141,11 @@ window.StudyCore = StudyCore;
       : [el("b", { class: "k" }, it.q), el("p", { class: "t" }, C.answerOf(it))];
     return el("div", {}, ...ans, it.why ? whyEl(it.why, "why") : "", nowEl(it), figEl(it), it.image ? el("p", { class: "img" }, tr("Picture: {image}", { image: it.image })) : "");
   }
+  // The shell's full-screen control is hidden during a focused round.
+  function expandButton() {
+    return el("button", { type: "button", class: "round-full", "aria-label": "Full screen",
+      onclick: () => root.querySelector("[data-fullscreen]").click() }, "⛶");
+  }
   function cards(b, c, l) {
     screen = "cards"; here = { b, c };
     let i = 0;
@@ -1185,7 +1155,8 @@ window.StudyCore = StudyCore;
       const face = el("button", { type: "button", class: `sq-card ${flipped ? "flipped" : ""}`.trim(), onclick: () => show(!flipped) },
         el("small", {}, `${i + 1} / ${l.items.length}`),
         flipped ? cardBack(shown(it)) : cardFront(shown(it)));
-      card.replaceChildren(face, el("div", { class: "row" }, btn(tr("← Back"), () => { i = Math.max(0, i - 1); show(); }), flipped ? askButton(it, `${b.name}, chapter ${c.n} · ${l.name}`) : "",
+      card.replaceChildren(...(FRIENDS ? [] : [el("div", { class: "focus-row" }, SoraNav.exitButton("inline"),
+        el("progress", { max: l.items.length, value: i + 1, "aria-label": "Cards" }), expandButton())]), face, el("div", { class: "row" }, btn(tr("← Back"), () => { i = Math.max(0, i - 1); show(); }), flipped ? askButton(it, `${b.name}, chapter ${c.n} · ${l.name}`) : "",
         i < l.items.length - 1 ? btn(tr("Next →"), () => { i++; show(); }, true) : btn(tr("Play the stage"), () => quiz(b, c, l), true)));
       if (!flipped) speak(it.q || it.key || it.text);
     }
@@ -1255,18 +1226,23 @@ window.StudyCore = StudyCore;
     // the coins: what the round can give (as its card showed), and the answers' share of it counted as they come
     const o = COINS ? potOpts() : null;
     const pot0 = !COINS ? null : mix?.review ? { total: SC.cardsPot(mix.drawn, o) + 5, extras: [], mult: 2, due: true } : mix ? mixPot(C.mixPool(b, prog)) : l ? SC.stagePot(l, prog.lists[l.id], o) : SC.bossPot(b, c, prog, o) || { total: 0, extras: [], mult: 1 };
-    let live = 0;
+    let live = 0, slow = 1;
     const coinOf = (it) => (COINS ? SC.weight(C.kindOf(it), typed) * o.factor * (pot0.mult ?? 1) : 0);
     const bar = el("div", { class: "sq-hud" }), body = el("div");
     function hud() {
+      if (!FRIENDS) {
+        bar.style.setProperty("--answered", (100 * Math.min(i + 1, qs.length) / qs.length) + "%");
+      }
       bar.replaceChildren(el("span", {}, `${Math.min(i + 1, qs.length)} / ${qs.length}`), el("span", {}, tr("{n} pts", { n: num(gained) })),
         el("span", { class: "combo" }, combo > 1 ? tr("Combo x{n}", { n: Math.min(3, 1 + combo * 0.25).toFixed(2).replace(/0$/, "") }) : ""),
         el("span", { class: "hearts" }, hearts ? "♥".repeat(hearts) : S.hearts ? "" : "∞"),
         COINS ? el("span", { class: "sq-hudcoins", title: tr("Coins this round") }, `🪙 +${num(Math.round(live))}`) : "",
+        !FRIENDS && limit ? el("span", { class: "metric" }, Math.ceil(left * slow) + "s") : "",
         limit ? el("div", { class: "sq-clock" }, el("i", { style: `width:${(left / limit) * 100}%` })) : "");
     }
     function ask() {
       const q = qs[i];
+      slow = q.kind === "order" || q.kind === "case" ? 2 : 1;
       left = limit; hud();
       if (q.kind === "order") {
         const picked = [];
@@ -1294,7 +1270,6 @@ window.StudyCore = StudyCore;
       }
       speak(q.prompt);
       clearInterval(timer); timer = null;
-      const slow = q.kind === "order" || q.kind === "case" ? 2 : 1;      // ordering and scenarios need more time
       if (limit) { left = limit * slow; timer = setInterval(() => { left = Math.max(0, left - 0.1 / slow); hud(); if (left <= 0) (q.kind === "order" ? pickDone(false, tr("(time ran out)")) : typed && q.kind === "sentence" ? recallAnswer(null) : answer(-1)); }, 100); }
     }
     // a typed answer is checked kindly (small typos, most of the key words); if it isn't accepted the answer is shown
@@ -1442,11 +1417,22 @@ window.StudyCore = StudyCore;
     view(head(mix?.review ? tr("Reviews") : mix ? tr("Mixed quiz") : l ? l.name : one ? tr("Boss round") : sec ? tr("Boss round: {title}", { title: c.title }) : tr("Boss round: chapter {n}", { n: c.n }),
       mix?.review ? tr("Cards due today, from every chapter you have passed. The chapter is shown after you answer.")
         : mix ? tr("Traps, comparisons and scenarios from the chapters you have passed. The chapter is shown after you answer.") : l ? "" : tr(one ? "Questions from every stage." : sec ? "Questions from every stage of the section." : "Questions from every stage of the chapter.")),
-      el("div", { class: "sq-hudrow" }, window.SoraNav ? SoraNav.exitButton("inline") : "", bar), body,
+      el("div", { class: "sq-hudrow" }, window.SoraNav ? SoraNav.exitButton("inline") : "", bar, FRIENDS ? "" : expandButton()), body,
       el("div", { class: "row sq-foot" }, btn(tr("Give up"), leave, false, "link")));
     ask();
   }
 
+  if (!FRIENDS) document.addEventListener("keydown", e => {
+    if (!["cards", "quiz"].includes(screen) || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey ||
+        e.target.closest("input, textarea, select, [contenteditable]") || document.querySelector(".set-modal, .nav-ask, .sheet:not([hidden])")) return;
+    let action;
+    if (screen === "cards" && e.key === " ") action = main.querySelector(".sq-card");
+    if (screen === "quiz" && /^[1-4]$/.test(e.key)) action = main.querySelectorAll(".sq-opt")[Number(e.key) - 1];
+    if (e.key === "Enter") action = main.querySelector("button.primary:enabled");
+    if (action && !(e.key === "Enter" && e.target.closest("button") && !e.target.matches(".sq-card, .sq-opt"))) {
+      e.preventDefault(); action.click();
+    }
+  });
   $("sqHome").onclick = home;
   setupFullscreen(root);
   window.StudyQuest = { home, chapter, cards, quiz, normsView, written, attempt, progress: () => prog, books: () => books };   // for tests
@@ -1465,5 +1451,19 @@ window.StudyCore = StudyCore;
     const q = new URLSearchParams(location.search), b = book(), want = q.get("stage"), wantCh = Number(q.get("chapter"));
     const l = want && allLists(b).find((x) => x.id === want), c = wantCh && b.chapters.find((x) => x.n === wantCh);
     if (l) cards(b, l.chapter, l); else if (c) chapter(b, c);
+    else if (!FRIENDS && b?.id === "sbr") {
+      const mode = q.get("mode");
+      if (mode === "written") written(b);
+      if (mode === "reviews") reviews(b);
+      if (mode === "review") {
+        const lists = allLists(b);
+        reviewQueue = C.due(prog, lists.map(l => l.id));
+        const first = lists.find(l => l.id === reviewQueue[0]);
+        const next = nextStage(b)?.next;
+        if (first) quiz(b, first.chapter, first);
+        else if (next) cards(b, next.chapter, next);
+        else reviews(b);
+      }
+    }
   }
 })();

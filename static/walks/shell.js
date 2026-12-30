@@ -299,17 +299,24 @@ void main() { float d = length(vP - uCam) / ${PICK_RANGE}.0; vec4 e = fract(d * 
     }
 
     // ---------- the map window: drag its title bar to move it, its corner to size it; it zooms and minimises, and a click goes there ----------
-    const MAP_KEY = `sora.${cfg.id}.mapwin`, small = field.clientWidth < 600;
+    const MAP_KEY = `sora.${cfg.id}.mapwin`, small = field.clientWidth < 600 || matchMedia("(pointer: coarse)").matches;
     const mapState = { x: null, y: 12, w: small ? 150 : 300, h: small ? 150 : 300, r: cfg.map.r, min: false };
     try { Object.assign(mapState, JSON.parse(localStorage.getItem(MAP_KEY) || "{}")); } catch { /* an unreadable save: the defaults will do */ }
     const clampTo = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
     const saveMapWin = () => localStorage.setItem(MAP_KEY, JSON.stringify(mapState));
-    const mapLeft = () => (mapState.x === null ? field.clientWidth - mapState.w - 12 : mapState.x);     // top right until you move it
+    // A short landscape view needs the right edge for the movement pad.
+    // Keep saved coordinates intact so rotation back restores the original placement.
+    function mapBounds() {
+      const pad = root.querySelector(".walk-touch");
+      const beside = pad.offsetWidth && field.clientHeight < 360 && pad.offsetLeft >= 158;
+      return { width: beside ? pad.offsetLeft : field.clientWidth,
+        height: !beside && pad.offsetHeight ? pad.offsetTop : field.clientHeight };
+    }
     function placeMapWin() {
-      const FW = field.clientWidth, FH = field.clientHeight, w = clampTo(mapState.w, 150, FW - 8), h = clampTo(mapState.h, 120, FH - 8);
+      const { width: FW, height: FH } = mapBounds(), w = clampTo(mapState.w, 150, FW - 8), h = clampTo(mapState.h, 120, FH - 8);
       mapWin.classList.toggle("is-min", mapState.min);
       mapWin.style.width = `${w}px`; mapWin.style.height = mapState.min ? "auto" : `${h}px`;
-      mapWin.style.left = `${clampTo(mapLeft(), 0, FW - w)}px`; mapWin.style.top = `${clampTo(mapState.y, 0, FH - mapWin.offsetHeight)}px`;
+      mapWin.style.left = `${clampTo(mapState.x ?? FW - w - 12, 0, FW - w)}px`; mapWin.style.top = `${clampTo(mapState.y, 0, FH - mapWin.offsetHeight)}px`;
     }
     function drawMap() {
       const w = mapCanvas.clientWidth, h = mapCanvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return;
@@ -336,7 +343,7 @@ void main() { float d = length(vP - uCam) / ${PICK_RANGE}.0; vec4 e = fract(d * 
       handle.addEventListener("pointerdown", (e) => {
         if (e.target.closest("button")) return;
         e.preventDefault(); handle.setPointerCapture(e.pointerId);
-        const x0 = e.clientX, y0 = e.clientY, start = { x: clampTo(mapLeft(), 0, field.clientWidth - mapState.w), y: mapState.y, w: mapWin.offsetWidth, h: mapWin.offsetHeight };
+        const x0 = e.clientX, y0 = e.clientY, start = { x: mapWin.offsetLeft, y: mapWin.offsetTop, w: mapWin.offsetWidth, h: mapWin.offsetHeight };
         mapState.x = start.x;
         const moved = (ev) => { onMove(ev.clientX - x0, ev.clientY - y0, start); placeMapWin(); };
         const done = () => { handle.removeEventListener("pointermove", moved); handle.removeEventListener("pointerup", done); handle.removeEventListener("pointercancel", done); saveMapWin(); };
@@ -454,7 +461,7 @@ void main() { float d = length(vP - uCam) / ${PICK_RANGE}.0; vec4 e = fract(d * 
     function goToPlace(d) {
       gotoBox.hidden = true;
       land(d.x, d.z, 0);
-      target = d;
+      setTarget(d);
       // face it, from wherever you landed, with the arrow and the near side of the ring both in view
       const far = Math.max(1, Math.hypot(me.x - d.tx, me.z - d.tz)), half = (S.fov * Math.PI) / 360 - 0.06;
       const up = Math.atan2(Math.max(arrowTop(d), d.see || 0) - EYE, far), down = Math.atan2(-EYE, Math.max(1.5, Math.hypot(me.x - ringOf(d)[0], me.z - ringOf(d)[1]) - d.r));
@@ -497,7 +504,13 @@ void main() { float d = length(vP - uCam) / ${PICK_RANGE}.0; vec4 e = fract(d * 
     }
     const beacon = $("walkBeacon"), beaconArrow = el("i", {}, "▶"), beaconText = el("span"), beaconX = el("button", { type: "button", "aria-label": "Clear the marker", title: "Clear the marker (X)", onclick: () => setTarget(null) }, "✕");
     beacon.replaceChildren(beaconArrow, beaconText, beaconX);
-    function setTarget(d) { target = d; if (!d) beacon.hidden = true; }
+    let markerTimer;
+    function setTarget(d) {
+      clearTimeout(markerTimer);
+      target = d;
+      if (d) markerTimer = setTimeout(() => setTarget(null), 3000);
+      else beacon.hidden = true;
+    }
     function drawBeacon(cam) {
       if (!target) return;
       const d = target, FW = canvas.clientWidth, FH = canvas.clientHeight;

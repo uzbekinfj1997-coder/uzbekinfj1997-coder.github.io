@@ -123,7 +123,13 @@ const SoraPlayers = (() => {
       el("div", { class: "set-card" },
         el("div", { class: "set-head" }, el("h2", {}, title), el("button", { type: "button", class: "link", title: tr("Close"), onclick: close }, "✕")),
         el("div", { class: "set-body" }),
-        el("div", { class: "set-foot" }, el("p", { class: "player-note" }, tr("Each player has their own levels, scores, worlds and settings. Study Quest and Memory Palace are shared by everyone. Changing player reloads the page, so a round in progress ends.")))));
+        el("div", { class: "set-foot" }, el("p", { class: "player-note" }, window.SORA_STATIC ? tr("Each player has their own levels, scores, worlds and settings. Study Quest and Memory Palace are shared by everyone. Changing player reloads the page, so a round in progress ends.") :
+          "Studies are shared. Changing player ends the current round and reloads the page."))));
+    if (!window.SORA_STATIC && heading === "Players") {
+      panel.querySelector(".set-head").after(el("nav", { class: "profile-links" },
+        el("a", { href: "/account/" }, "Account"), el("a", { href: "/club-bank/" }, "Club Bank"),
+        el("button", { onclick: () => { close(); document.getElementById("tbSettings").click(); } }, "Settings")));
+    }
     panel.addEventListener("pointerdown", (e) => { if (e.target === panel) close(); });
     document.body.append(panel);
     render();

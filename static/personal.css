@@ -256,7 +256,35 @@ html:not(:is([data-app="personal"],[data-app="public"])) .side .player-btn { mar
   .site-grid section { grid-template-columns:1fr; }
 }
 
-.resume-grid .show-all { grid-column:1/-1; width:100%; margin:10px 0; }
+/* The exit control stays reachable without retaining the header. */
+.home-window:is([data-app="personal"],[data-app="public"]) .topbar { display:contents; }
+.home-window:is([data-app="personal"],[data-app="public"]) .topbar > :not(#tbFull) { display:none; }
+.home-window:is([data-app="personal"],[data-app="public"]) #tbFull { position:fixed; z-index:950; top:calc(10px + env(safe-area-inset-top)); right:16px; }
+.home-window:is([data-app="personal"],[data-app="public"]) main { padding-top:calc(52px + env(safe-area-inset-top)); }
+
+.dashboard { align-items:start; }
+.dashboard summary { display:flex; align-items:center; gap:10px; font-size:19px; font-weight:700; cursor:pointer; padding:18px 0; list-style:none; }
+.dashboard summary::-webkit-details-marker { display:none; }
+.dashboard summary:is(:hover,:focus-visible) { color:var(--accent-text); }
+.dashboard summary:focus-visible { outline:2px solid var(--info); }
+.dashboard .count { margin-left:auto; font:600 14px var(--font-mono); background:var(--info-soft); color:var(--info); padding:4px 9px; border-radius:8px; }
+.dashboard summary .ico:last-child { width:18px; color:var(--ink-muted); transform:rotate(90deg); }
+.dashboard details[open] summary .ico:last-child { transform:rotate(-90deg); }
+@media (prefers-reduced-motion:no-preference) {
+  .dashboard summary .ico:last-child { transition:transform .2s; }
+  .dashboard details { interpolate-size:allow-keywords; }
+  .dashboard details::details-content { height:0; overflow:clip; transition:height .22s ease, content-visibility .22s allow-discrete; }
+  .dashboard details[open]::details-content { height:auto; }
+}
+@media(max-width:767px) {
+  .dashboard section { display:block; background:var(--bg-surface); border:var(--panel); border-radius:var(--round); padding:0 14px; margin-bottom:12px; }
+  .dashboard .items { padding-bottom:14px; }
+  .dashboard :is(.games,.trips) .items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .dashboard .resume-item { background:var(--bg-canvas); }
+  .dashboard .games .items { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .dashboard .games .resume-item { overflow-wrap:anywhere; padding-inline:6px; }
+  .dashboard .games .category { padding-inline:4px; }
+}
 .resume-item[hidden], .resume-grid .entry-label small:empty { display:none; }
 .sq-progress { grid-column:1/-1; display:grid; grid-template-columns:2fr 1fr; gap:16px; border-top:var(--panel); padding-top:16px; }
 .sq-progress progress { margin:8px 0; }

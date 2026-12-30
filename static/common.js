@@ -139,9 +139,12 @@ function setupAppSettings() {
   function render() {
     const rows = [row(tr("Theme"), "", choice(tr("Theme"), THEMES.map(([t, name]) => [t, tr(name)]), document.documentElement.dataset.theme || window.SORA_DEFAULT_THEME || "dark", (t) => { setTheme(t); render(); }))];
     if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
-      rows.push(row(tr("Full screen"), tr("Browser hides browser controls. Window fills the tab."),
-        choice(tr("Full screen"), [["browser", tr("Browser")], ["window", tr("Window")]], fullScreenMode(), (v) => {
+      const modes = personalDisplay() ? [["window", "Focus mode"], ["browser", "Browser full screen"]]
+        : [["browser", tr("Browser")], ["window", tr("Window")]];
+      rows.push(row(tr("Full screen"), personalDisplay() ? "Focus mode hides Sora’s navigation and keeps your browser controls." : tr("Browser hides browser controls. Window fills the tab."),
+        choice(tr("Full screen"), modes, fullScreenMode(), (v) => {
           localStorage.setItem("sora.fullScreenMode", v);
+          window.dispatchEvent(new Event("sora-display-change"));
           render();
         })));
     }
@@ -179,9 +182,14 @@ function setupAppSettings() {
 }
 setupAppSettings();
 
-// Respect an explicit Window preference. Otherwise request native fullscreen from the user gesture.
+function personalDisplay() {
+  return ["personal", "public"].includes(document.documentElement.dataset.app);
+}
+
 function fullScreenMode() {
-  return localStorage.getItem("sora.fullScreenMode") === "window" ? "window" : "browser";
+  const saved = localStorage.getItem("sora.fullScreenMode");
+  if (saved === "browser" || saved === "window") return saved;
+  return personalDisplay() ? "window" : "browser";
 }
 
 // Float existing controls over the game so showing them never resizes the playfield.
@@ -231,14 +239,17 @@ function setupFullscreen(target) {
   const current = () => document.fullscreenElement || document.webkitFullscreenElement;
   const on = () => target.classList.contains(activeClass);
   function show() {
-    if (home) {
-      const button = $("tbFull");
-      button.title = tr(on() ? "Exit full screen" : "Full screen");
-      button.setAttribute("aria-label", button.title);
+    const focus = personalDisplay() && (on() ? current() !== target : fullScreenMode() === "window");
+    const label = focus ? (on() ? "Exit focus mode" : "Focus mode") : tr(on() ? "Exit full screen" : "Full screen");
+    const button = $("tbFull");
+    if (button) {
+      button.title = label;
+      button.setAttribute("aria-label", label);
       button.setAttribute("aria-pressed", String(on()));
-    } else for (const b of target.querySelectorAll("[data-fullscreen]")) {
-      b.textContent = tr(on() ? "Exit full screen" : "Full screen");
-      b.title = tr(on() ? "Leave full screen (Esc or F)" : "Play in full screen (F)");
+    }
+    if (!home) for (const b of target.querySelectorAll("[data-fullscreen]")) {
+      b.textContent = label;
+      b.title = focus ? label + " (F)" : tr(on() ? "Leave full screen (Esc or F)" : "Play in full screen (F)");
     }
     toolbar?.(on());
     window.dispatchEvent(new Event("resize"));      // games size their board to the space they have
@@ -264,6 +275,7 @@ function setupFullscreen(target) {
   for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) {
     document.addEventListener(ev, () => { target.classList.toggle(activeClass, current() === target); show(); });
   }
+  window.addEventListener("sora-display-change", show);
   if (home) $("tbFull").addEventListener("click", () => set(!on()));
   else target.addEventListener("click", (e) => { if (e.target.closest("[data-fullscreen]")) set(!on()); });
   document.addEventListener("keydown", (e) => {
@@ -466,4 +478,34 @@ window.SoraNav = SoraNav;
     for (const k of ["sora.memoryPalace.custom.v1", "sora.memoryPalace.imported.v1", "sora.sbrPalace.v1"]) localStorage.removeItem(k);
     localStorage.setItem("sora-palaces-removed", String(Date.now()));      // outside "sora.": one mark for every player
   } catch { /* storage unavailable: nothing to clear */ }
+})();
+
+// Check for a newer public release without reloading an active game or study session.
+(() => {
+  const build = document.documentElement.dataset.build;
+  if (!build) return;
+  let checking = false;
+  async function check() {
+    if (document.hidden || checking || $("updateSora")) return;
+    checking = true;
+    try {
+      const response = await fetch("/app.webmanifest?check=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
+      if (!response.ok) return;
+      const latest = (await response.json()).sora_version;
+      if (!/^[a-f0-9]{16}$/.test(latest) || latest === build) return;
+      const url = new URL(location.href);
+      if (url.searchParams.get("v") === latest) return;
+      url.searchParams.set("v", latest);
+      if (document.body.hasAttribute("data-home") && !document.querySelector("dialog[open], .sheet:not([hidden]), .set-modal, .home-fullscreen") && !document.activeElement.matches("input, textarea")) {
+        location.replace(url);
+        return;
+      }
+      const button = el("button", { type: "button", id: "updateSora", onclick: () => location.replace(url) }, "Update available · Reload");
+      $("topbar").after(button);
+    } catch { /* The existing page still works during a connection failure. */ }
+    finally { checking = false; }
+  }
+  window.addEventListener("pageshow", check);
+  document.addEventListener("visibilitychange", check);
+  setInterval(check, 5 * 60 * 1000);
 })();

@@ -33,29 +33,13 @@
       link.setAttribute("aria-disabled", "true");
     }
   }
-  // Keep every item searchable, even when a longer section is collapsed.
-  const recentKey = "sora.home.recent";
-  document.addEventListener("click", event => {
-    const link = event.target.closest(".resume-item[href], #matches a");
-    if (!link) return;
-    const recent = read(recentKey) || {};
-    recent[link.pathname] = Date.now();
-    try { localStorage.setItem(recentKey, JSON.stringify(recent)); } catch { /* storage unavailable */ }
-  });
-  for (const section of document.querySelectorAll(".resume-grid section")) {
-    const items = [...section.querySelectorAll(".resume-item")];
-    if (items.length <= 5) continue;
-    const toggle = el("button", { type: "button", class: "show-all" });
-    function display(expanded) {
-      const recent = read(recentKey) || {};
-      items.sort((a, b) => (recent[b.pathname] || 0) - (recent[a.pathname] || 0));
-      items.forEach((item, i) => { item.hidden = !expanded && i >= 5; });
-      section.append(...items, toggle);
-      toggle.textContent = expanded ? "Show less" : "View all (" + items.length + ")";
-      toggle.setAttribute("aria-expanded", String(expanded));
-    }
-    toggle.onclick = () => display(toggle.getAttribute("aria-expanded") !== "true");
-    display(false);
+  for (const fold of document.querySelectorAll(".dashboard details")) {
+    const key = "sora.home." + fold.id;
+    fold.querySelector(".count").textContent = fold.querySelectorAll(".resume-item").length;
+    try { fold.open = sessionStorage.getItem(key) === "open"; } catch { /* start folded */ }
+    new MutationObserver(() => {
+      try { sessionStorage.setItem(key, fold.open ? "open" : "closed"); } catch { /* storage disabled */ }
+    }).observe(fold, { attributes: true, attributeFilter: ["open"] });
   }
   const links = [...document.querySelectorAll(".resume-item[href]")].map(a =>
     [a.querySelector("strong")?.textContent || a.querySelector(".desktop")?.textContent || a.textContent.trim(), a.href]);

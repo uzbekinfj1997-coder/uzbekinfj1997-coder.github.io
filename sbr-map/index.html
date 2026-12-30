@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-app="public" data-theme="monokai">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mind Map · Sora</title>
+<script>
+/* Several apps share this web address: each keeps what it saves (scores, players, theme) apart, under its own name. What was saved
+   before they were kept apart is copied into each app once. SoraApp.keys() lists this app's own keys, for the backup file. */
+(() => {
+  const ns = "public:", store = localStorage, p = Storage.prototype, get = p.getItem, set = p.setItem, remove = p.removeItem;
+  const raw = () => Array.from({ length: store.length }, (_, i) => store.key(i));
+  if (get.call(store, ns + "since") === null) {
+    for (const k of raw()) if (!/^[a-z0-9-]+:/.test(k)) { try { set.call(store, ns + k, get.call(store, k)); } catch { /* full */ } }
+    try { set.call(store, ns + "since", String(Date.now())); } catch { /* full */ }
+  }
+  p.getItem = function (k) { return get.call(this, this === store ? ns + k : k); };
+  p.setItem = function (k, v) { return set.call(this, this === store ? ns + k : k, v); };
+  p.removeItem = function (k) { return remove.call(this, this === store ? ns + k : k); };
+  window.SoraApp = { id: "public", keys: () => raw().filter((k) => k.startsWith(ns) && k !== ns + "since").map((k) => k.slice(ns.length)) };
+})();
+</script>
+
+
+<script src="/static/lang.js"></script>
+<script src="/static/players.js"></script>
+<script>window.SORA_DEFAULT_THEME = "monokai"; document.documentElement.dataset.theme = localStorage.getItem("theme") || window.SORA_DEFAULT_THEME;</script>
+<link rel="stylesheet" href="/static/fonts/fonts.css">
+<meta name="robots" content="noindex, nofollow">
+<script>window.SORA_EDITION = "public"; window.SORA_STATIC = true; window.SORA_HOME = "/";</script>
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#272822">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/personal.css">
+</head>
+
+
+
+<body>
+<div class="app">
+<aside class="side">
+  <a class="brand" href="/"><span class="brand-mark">S</span>Sora</a>
+  
+  
+    
+    
+    <a class="nav-item" href="/" ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+    
+  
+    
+    
+    <button class="nav-item" data-sheet="sheet-study" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Studies</button>
+    
+  
+    
+    
+    <button class="nav-item" data-sheet="sheet-games" ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>Games</button>
+    
+  
+    
+    
+    <a class="nav-item" href="/walks/" ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.1 6.3 9.9 4.2a2 2 0 0 0-1.8 0L3.6 6.5A1 1 0 0 0 3 7.4v12a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.3a1 1 0 0 0 .6-.9v-12a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0z"/><path d="M15 6.8v14M9 3.2v14"/></svg>Walks</a>
+    
+  
+  <a class="nav-item" href="/account/" ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Account</a>
+  <button class="nav-item" id="settingsBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</button>
+  
+  <button class="player-btn" id="playerBtn" type="button" title="Change player, or add one" data-t-title data-app-name="Sora"><span class="player-avatar" id="playerAvatar" aria-hidden="true"></span><span class="player-text"><span class="ov-label" data-t>Player</span><span class="player-name" id="playerName"></span></span></button>
+  
+</aside>
+<main>
+  <header class="topbar" id="topbar">
+    <span class="tb-back" id="backSlot"></span>
+    <a class="tb-brand" href="/"><span class="brand-mark">S</span><span>Sora</span></a>
+    <span class="tb-title" data-t>Mind Map</span>
+    
+    <span class="tb-gap"></span>
+    <span class="tb-coins" id="coinSlot"></span>
+    
+    <button class="tb-player" id="tbPlayer" type="button" title="Change player, or add one" aria-label="Change player, or add one" data-t-title onclick="document.getElementById('playerBtn').click()"><span id="tbAvatar"></span></button>
+    <button class="tb-icon" id="tbSettings" type="button" title="Settings" aria-label="Settings" data-t-title><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="tb-icon" id="tbFull" type="button" title="Full screen" aria-label="Full screen" data-t-title hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3v6h6M9 21v-6H3M15 9l6-6M9 15l-6 6"/></svg></button>
+  </header>
+  <div class="update-panel hidden" id="updatePanel">
+    <div id="updateBody"></div>
+    <button class="link" title="Close" onclick="closeUpdatePanel()">✕</button>
+  </div>
+  
+  
+  <div class="page-title"><h1 data-t>Mind Map</h1><p data-t>Explore the ACCA SBR syllabus and open a stage in Studies.</p></div>
+  
+  
+  <nav class="subject-nav" aria-label="ACCA SBR">
+    <a href="/study-quest/" id="learnLink" >Learn/Review</a>
+    <a href="/sbr-map/" aria-current="page">Mind Map</a>
+    <a href="/study-quest/?mode=written" id="writtenLink">Written Practice</a>
+  </nav>
+  
+  
+<style>
+  /* the SBR mind map: a bar (search, view, settings, full screen), the path to the branch in view, then the map */
+  .mm { display: grid; gap: var(--space-3); }
+  .mm-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .mm-bar input[type=search] { flex: 1 1 260px; min-width: 0; padding: 8px 10px; background: var(--bg-200); color: var(--ink); border: 1px solid var(--line); font: inherit; }
+  .mm-bar input[type=search]:focus { outline: none; border-color: var(--volt); }
+  .mm-views { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--line); }     /* (four views: on a phone they wrap) */
+  .mm-views button { border: 0; background: transparent; color: var(--ink-muted); padding: 6px 12px; }
+  .mm-views button.on { background: var(--volt-soft); color: var(--volt-text); }
+  /* zoom: − 100% + and Fit; the map is drawn at that size, its scroll area with it */
+  .mm-zoom { display: inline-flex; border: 1px solid var(--line); }
+  .mm-zoom button { border: 0; background: transparent; color: var(--ink); padding: 6px 10px; min-width: 34px; cursor: pointer; }
+  .mm-zoom button:hover { background: var(--bg-300); }
+  .mm-zoom #mmZoomReset { min-width: 58px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .mm-stage > :not(.mm-sunburst) { zoom: var(--mm-zoom, 1); }
+  /* the sunburst's drawing: in its own scrolling box, fitted to it at 100% (--fitw, set when drawn), grown by the zoom */
+  .mm-scroll { overflow: auto; height: calc(78vh - 80px); min-height: 360px; }
+  .mm.is-fullscreen .mm-scroll { height: calc(100vh - 200px); }
+  .mm-scroll > svg { width: calc(var(--fitw, 600px) * var(--mm-zoom, 1)); max-width: none; max-height: none; height: auto; aspect-ratio: auto; margin: 0 auto; }
+  .mm-stage { touch-action: pan-x pan-y; }     /* two fingers on the map zoom the map, not the page */
+  .mm-crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; color: var(--ink-muted); font-size: 13px; }
+  .mm-crumbs button { background: transparent; border: 0; color: var(--ink-muted); padding: 2px 4px; text-decoration: underline; cursor: pointer; }
+  .mm-crumbs b { color: var(--ink); }
+  .mm-results[hidden] { display: none; }
+  .mm-results { background: var(--bg-200); border-left: 4px solid var(--volt); padding: var(--space-3) var(--space-4); display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+  .mm-results button { text-align: left; background: transparent; border: 0; color: var(--ink); padding: 4px 0; cursor: pointer; }
+  .mm-results small { display: block; color: var(--ink-muted); }
+  .mm-stage { overflow: auto; border: 1px solid var(--line); background: var(--bg-100); min-height: 60vh; max-height: 78vh; }
+  .mm.is-fullscreen .mm-stage { max-height: none; height: calc(100vh - 120px); }
+  /* each syllabus area has its colour, carried down its branches */
+  .mm [data-area] { --branch: var(--line-strong); }
+  .mm [data-area="A"] { --branch: var(--danger); } .mm [data-area="B"] { --branch: var(--signal); } .mm [data-area="C"] { --branch: var(--volt); }
+  .mm [data-area="D"] { --branch: var(--ember); } .mm [data-area="E"] { --branch: var(--success); } .mm [data-area="F"] { --branch: var(--warning); }
+  /* the map: a node, its branches opening to the right */
+  .mm-map { padding: var(--space-4); width: max-content; }
+  .mm-branch { display: flex; align-items: flex-start; }
+  .mm-branch > .mm-node { margin-top: 3px; }
+  .mm-kids { list-style: none; margin: 0; padding: 0 0 0 14px; position: relative; display: flex; flex-direction: column; }
+  .mm-kids::before { content: ""; position: absolute; left: 0; top: 20px; width: 14px; border-top: 2px solid var(--branch); }
+  .mm-kids > li { position: relative; padding: 3px 0 3px 16px; }
+  .mm-kids > li::before { content: ""; position: absolute; left: 0; top: 20px; width: 16px; border-top: 2px solid var(--branch); }
+  .mm-kids > li::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid var(--branch); }
+  .mm-kids > li:first-child::after { top: 20px; } .mm-kids > li:last-child::after { bottom: auto; height: 21px; } .mm-kids > li:only-child::after { display: none; }
+  .mm-node { position: relative; display: block; max-width: 340px; padding: 6px 10px; background: var(--bg-200); border: 1px solid var(--line); border-left: 4px solid var(--branch);
+             color: var(--ink); font-size: 14px; line-height: 1.35; cursor: pointer; text-align: left; }
+  .mm-node:hover, .mm-node:focus-visible { background: var(--bg-300); outline: none; }
+  .mm-node.found { box-shadow: var(--glow-volt); }
+  .mm-map :is(.x-area,.x-chapter) { max-width:390px; }
+  .mm-node.x-root, .mm-node.x-area, .mm-node.x-chapter { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .mm-node.x-root { font-size: 22px; padding: 10px 16px; } .mm-node.x-area { font-size: 16px; } .mm-node.x-chapter { font-size: 15px; }
+  .mm-node.x-group, .mm-node.x-stage { font-weight: 600; }
+  .mm-count { margin-left: 8px; display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--bg-300); color: var(--ink-muted); font-size: 12px; text-align: center; }
+  .mm-tag { display: inline-block; margin-right: 6px; padding: 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--line-strong); color: var(--ink-muted); }
+  .mm-tag.true { color: var(--success); border-color: var(--success); } .mm-tag.false { color: var(--danger); border-color: var(--danger); }
+  .mm-tag.miss { color: var(--warning); border-color: var(--warning); margin: 0 0 0 6px; } .mm-tag.ok { color: var(--success); border-color: var(--success); margin: 0 0 0 6px; }
+  .mm-a { display: block; color: var(--volt-text); margin-top: 2px; }
+  .mm-d { text-transform: none; letter-spacing: 0; font-family: var(--font-sans); font-weight: 400; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); color: var(--ink-muted); font-size: 13px; }
+  .mm-d p { margin: 2px 0; } .mm-d b { color: var(--ink); }
+  .mm-acts { text-transform: none; letter-spacing: 0; font-family: var(--font-sans); display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .mm-acts a, .mm-acts button { font-size: 12px; background: transparent; border: 0; padding: 0; color: var(--volt-text); text-decoration: underline; cursor: pointer; }
+  .mm-steps { margin: 6px 0 0; padding-left: 1.3em; font-size: 13px; }
+  .mm[data-view="columns"] #mmUnfold, .mm[data-view="sunburst"] #mmUnfold { display: none; }
+  /* the compact map: each run of points packed two or three to a row, as one branch */
+  .mm-pack { display: grid; grid-template-columns: repeat(var(--cols), max-content); gap: 4px 10px; align-items: start; }
+  .mm-pack > .mm-branch > .mm-node { margin-top: 0; }
+  .mm-compact .mm-node { max-width: 270px; }
+  /* columns: one level a column, each scrolling on its own; a point's explanation in the last */
+  .mm-columns { display: flex; align-items: stretch; height: 70vh; width: max-content; }
+  .mm.is-fullscreen .mm-columns { height: calc(100vh - 150px); }
+  .mm-col { flex: none; width: 290px; overflow-y: auto; border-right: 1px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .mm-col-head { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .03em; font-size: 12px; color: var(--ink-muted); padding: 4px 6px 8px; border-bottom: 2px solid var(--branch); margin-bottom: 4px; }
+  .mm-ci { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; text-align: left; background: var(--bg-200); border: 1px solid var(--line); border-left: 4px solid var(--branch);
+           color: var(--ink); padding: 6px 8px; font: inherit; font-size: 13px; line-height: 1.35; cursor: pointer; }
+  .mm-ci:hover { background: var(--bg-300); } .mm-ci.on { background: var(--volt-soft); border-color: var(--volt); border-left-color: var(--branch); }
+  .mm-ci .mm-count { flex: none; }
+  .mm-col-detail { width: 400px; } .mm-col-detail .mm-node { max-width: none; cursor: default; }
+  /* the sunburst: rings round what's in the middle, and beside it the slice pointed at */
+  .mm-sunburst { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); padding: var(--space-3); align-items: start; }
+  @media (max-width: 1000px) { .mm-sunburst { grid-template-columns: 1fr; } }
+  .mm-sb { display: block; font-family: var(--font-sans); }
+  .mm-sb g { cursor: pointer; }
+  .mm-sb path { stroke: var(--bg-100); stroke-width: 1.5; }
+  .mm-sb .sb-d3 path { stroke-width: .6; } .mm-sb .sb-d4 path { stroke-width: .25; }
+  .mm-sb g:hover path { fill-opacity: 1 !important; }
+  .mm-sb .sb-pass path { stroke: var(--success); stroke-width: 2.5; } .mm-sb .sb-miss path { stroke: var(--danger); stroke-width: 1.5; }
+  .mm-sb g.found path { stroke: var(--volt); stroke-width: 4; fill-opacity: 1 !important; }
+  .mm-sb text { fill: var(--ink); pointer-events: none; }
+  .mm-sb .sb-centre circle { stroke: var(--line-strong); stroke-width: 2; fill-opacity: .35; } .mm-sb .sb-centre.up { cursor: zoom-out; }
+  .mm-sb-info { display: grid; gap: 6px; position: sticky; top: 0; } .mm-sb-info small { color: var(--ink-muted); } .mm-sb-info .mm-node { max-width: none; cursor: default; }
+</style>
+<div class="mm" id="mm">
+  <div class="mm-bar">
+    <input type="search" id="mmSearch" placeholder="Search the map (press / )" aria-label="Search the map" autocomplete="off">
+    <div class="mm-views" role="group" aria-label="View"><button type="button" data-view="map">Map</button><button type="button" data-view="compact" title="The map, a section's points packed two or three to a row">Compact</button><button type="button" data-view="columns" title="One level a column, as folders are browsed">Columns</button><button type="button" data-view="sunburst" title="The whole syllabus in rings round the middle">Sunburst</button></div>
+    <div class="mm-zoom" role="group" aria-label="Zoom">
+      <button type="button" id="mmZoomOut" title="Zoom out (−, or Ctrl + the mouse wheel)" aria-label="Zoom out">−</button>
+      <button type="button" id="mmZoomReset" title="Back to 100% (0)" aria-label="Back to full size">100%</button>
+      <button type="button" id="mmZoomIn" title="Zoom in (+, or Ctrl + the mouse wheel)" aria-label="Zoom in">+</button>
+      <button type="button" id="mmZoomFit" title="Fit everything that's open into view">Fit</button>
+    </div>
+    <button type="button" class="small" id="mmUnfold" title="Open every branch of what's in the middle (with SBR there, the whole syllabus) and show it as wide as the view">Unfold all</button>
+    <button type="button" class="small" id="mmClose" title="Fold every branch back">Fold all</button>
+    <button type="button" class="small" data-settings>Settings</button>
+    <button type="button" class="small" data-fullscreen>Full screen</button>
+  </div>
+  <nav class="mm-crumbs" id="mmCrumbs" aria-label="Where you are"></nav>
+  <div class="mm-results" id="mmResults" hidden></div>
+  <div class="mm-stage" id="mmStage"></div>
+</div>
+
+</main>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Main">
+  
+  
+  <a class="tab-item" href="/"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-t>Home</span></a>
+  
+  
+  
+  <button class="tab-item" type="button" data-sheet="sheet-study" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span data-t>Studies</span></button>
+  
+  
+  <button class="tab-item" type="button" data-sheet="sheet-games"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg><span data-t>Games</span></button>
+  
+  
+  <a class="tab-item" href="/walks/"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.1 6.3 9.9 4.2a2 2 0 0 0-1.8 0L3.6 6.5A1 1 0 0 0 3 7.4v12a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.3a1 1 0 0 0 .6-.9v-12a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0z"/><path d="M15 6.8v14M9 3.2v14"/></svg><span data-t>Walks</span></a>
+  
+  
+</nav>
+
+<div class="sheet" id="sheet-study" hidden>
+  <div class="sheet-card" role="dialog" aria-label="Studies">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <h2 data-t>Studies</h2>
+    <a class="sheet-item" href="/study-quest/"><span data-t>ACCA SBR</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a class="sheet-item is-here" href="/sbr-map/"><span data-t>Mind Map</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-games" hidden>
+  <div class="sheet-card" role="dialog" aria-label="Games">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <h2 data-t>Games</h2>
+    <a class="sheet-item" href="/2048/"><span data-t>2048</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a class="sheet-item" href="/frog-marbles/"><span data-t>Frog Marbles</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><a class="sheet-item" href="/chicken-hunt/"><span data-t>Chicken Hunt</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+  </div>
+</div>
+
+<script src="/static/common.js"></script>
+<script src="/static/backup.js"></script>
+
+<script>window.SORA_ACCOUNT_PAGE = "/account/"; window.SORA_BOOK_NAMES = {"sbr": "SBR"};</script>
+<script src="/static/coins.js"></script>
+
+<script src="/static/mindmap/sbr_map.js"></script>
+<script src="/static/mindmap/map.js"></script>
+
+</body>
+</html>

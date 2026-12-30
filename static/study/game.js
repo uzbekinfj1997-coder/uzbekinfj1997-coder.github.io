@@ -242,9 +242,10 @@ window.StudyCore = StudyCore;
 
 (() => {
   const C = StudyCore, root = $("sq"), main = $("sqMain");
-  // on a website (Sora public, Aziza): no study plan, markings or Telegram bot (they're the user's own), and no server to send answers to
+  // The online SBR course shares the study interface, but never calls private marking services.
   const FRIENDS = window.SORA_STATIC === true;
-  if (FRIENDS) for (const b of window.StudyBooks || []) delete b.plan;
+  const family = FRIENDS && window.SORA_EDITION !== "public";
+  if (family) for (const b of window.StudyBooks || []) delete b.plan;
   let prog = C.load(), books = C.books(), bookId = null, timer = null, screen = "home";
   let reviewQueue = [];        // "Review all due": the due stages still to play, one after another
   // Robiyaxon's upgrade (24.11.2026; sites.json "study_plus" puts data-plus on <html>): focus mode, Today's session, unit chips, the
@@ -256,7 +257,7 @@ window.StudyCore = StudyCore;
   const commit = () => C.save(prog);
 
   const settings = setupSettings(root, "study-quest", [
-    { key: "answer", label: tr("How you answer"), type: "choice", default: window.SORA_STATIC ? "choice" : "recall", options: [["recall", tr("Recall: type it first")], ["choice", tr("Pick from choices")]],
+    { key: "answer", label: tr("How you answer"), type: "choice", default: family ? "choice" : "recall", options: [["recall", tr("Recall: type it first")], ["choice", tr("Pick from choices")]],
       help: PLUS ? tr("Each card comes back on its own schedule: a right pick moves it one step on, a right typed answer two") : tr("A real recall moves the review schedule on; picking only keeps a stage fresh") },
     { key: "dir", label: tr("Questions (when picking)"), type: "choice", default: "mixed", options: [["mixed", tr("Mixed")], ["key", tr("Term → meaning")], ["text", tr("Meaning → term")]] },
     { key: "time", label: tr("Time per question"), type: "choice", default: 30, options: [[0, tr("No clock")], [45, tr("{n} s", { n: 45 })], [30, tr("{n} s", { n: 30 })], [20, tr("{n} s", { n: 20 })], [10, tr("{n} s", { n: 10 })]] },
@@ -286,13 +287,13 @@ window.StudyCore = StudyCore;
   const starRow = (n) => el("span", { class: "sq-stars", "aria-label": tr("{n} of 3 stars", { n }) }, ...[1, 2, 3].map((k) => el("i", { class: k <= n ? "on" : "" })));
   function view(...children) {
     clearInterval(timer); timer = null; main.replaceChildren(...children);
-    if (!FRIENDS) {
+    if (!family) {
       const writing = ["written", "attempt", "wfinish"].includes(screen);
       $(writing ? "writtenLink" : "learnLink")?.setAttribute("aria-current", "page");
       $(writing ? "learnLink" : "writtenLink")?.removeAttribute("aria-current");
       root.dataset.screen = screen;
     }
-    if (PLUS || !FRIENDS) document.body.classList.toggle("sq-focus", screen === "cards" || screen === "quiz");    // nothing but the round on screen
+    if (PLUS || !family) document.body.classList.toggle("sq-focus", screen === "cards" || screen === "quiz");    // nothing but the round on screen
     window.SoraNav?.changed();
   }
   // where a screen sits, for going back one step (SoraNav: the ← button, a round's ✕, the phone's back gesture)
@@ -355,7 +356,9 @@ window.StudyCore = StudyCore;
   const longDate = (on) => new Date(C.dayOf(on)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   function keptFor(b, w) {
     const s = (b.plan?.sessions || []).find((x) => (x.keeps || []).includes(w.id));
-    return s ? `${s.title.split(":")[0].replace(/^Mock/, "mock")} on ${longDate(s.on)}` : "";
+    if (!s) return "";
+    const name = s.title.split(":")[0].replace(/^Mock/, "mock");
+    return s.on ? `${name} on ${longDate(s.on)}` : name;
   }
   const planned = (b, w) => (b.plan?.sessions || []).findIndex((x) => x.kit === w.id) + 1;
   // "Question 2 from the March/June 2025 exam"
@@ -974,7 +977,7 @@ window.StudyCore = StudyCore;
     const s = ss[k], x = states[k], w = x.kit, draft = w && st.drafts[w.id]?.text;
     // what to do, step by step (folded away: the card keeps the title, one line and the buttons)
     const steps = w ? [`Read the question in your Exam Kit: ${kitPage(w.q)}.`, `Press Start. A ${minutes(w)}-minute clock runs while you type your answer.`, ...(s.sheet ? [s.sheet] : []),
-        "When you've finished, press Finish, then Send for marking. I'll mark it and tell you what to go over."]
+        FRIENDS ? "Press Finish and compare your answer with the marking guide." : "When you've finished, press Finish, then Send for marking. I'll mark it and tell you what to go over."]
       : x.stages.length ? ["Play each stage until it's passed. Cards shows what's in a stage first."] : s.steps || [];
     const rows = x.stages.map((l) => el("div", { class: "sq-trow" },
       el("span", {}, el("b", {}, l.name), el("small", { class: "hint" }, C.passed(prog, l.id) ? " · ✓ passed" : prog.lists[l.id]?.plays ? ` · best ${Math.round(prog.lists[l.id].best * 100)} %` : "")),
@@ -1155,7 +1158,7 @@ window.StudyCore = StudyCore;
       const face = el("button", { type: "button", class: `sq-card ${flipped ? "flipped" : ""}`.trim(), onclick: () => show(!flipped) },
         el("small", {}, `${i + 1} / ${l.items.length}`),
         flipped ? cardBack(shown(it)) : cardFront(shown(it)));
-      card.replaceChildren(...(FRIENDS ? [] : [el("div", { class: "focus-row" }, SoraNav.exitButton("inline"),
+      card.replaceChildren(...(family ? [] : [el("div", { class: "focus-row" }, SoraNav.exitButton("inline"),
         el("progress", { max: l.items.length, value: i + 1, "aria-label": "Cards" }), expandButton())]), face, el("div", { class: "row" }, btn(tr("← Back"), () => { i = Math.max(0, i - 1); show(); }), flipped ? askButton(it, `${b.name}, chapter ${c.n} · ${l.name}`) : "",
         i < l.items.length - 1 ? btn(tr("Next →"), () => { i++; show(); }, true) : btn(tr("Play the stage"), () => quiz(b, c, l), true)));
       if (!flipped) speak(it.q || it.key || it.text);
@@ -1230,14 +1233,14 @@ window.StudyCore = StudyCore;
     const coinOf = (it) => (COINS ? SC.weight(C.kindOf(it), typed) * o.factor * (pot0.mult ?? 1) : 0);
     const bar = el("div", { class: "sq-hud" }), body = el("div");
     function hud() {
-      if (!FRIENDS) {
+      if (!family) {
         bar.style.setProperty("--answered", (100 * Math.min(i + 1, qs.length) / qs.length) + "%");
       }
       bar.replaceChildren(el("span", {}, `${Math.min(i + 1, qs.length)} / ${qs.length}`), el("span", {}, tr("{n} pts", { n: num(gained) })),
         el("span", { class: "combo" }, combo > 1 ? tr("Combo x{n}", { n: Math.min(3, 1 + combo * 0.25).toFixed(2).replace(/0$/, "") }) : ""),
         el("span", { class: "hearts" }, hearts ? "♥".repeat(hearts) : S.hearts ? "" : "∞"),
         COINS ? el("span", { class: "sq-hudcoins", title: tr("Coins this round") }, `🪙 +${num(Math.round(live))}`) : "",
-        !FRIENDS && limit ? el("span", { class: "metric" }, Math.ceil(left * slow) + "s") : "",
+        !family && limit ? el("span", { class: "metric" }, Math.ceil(left * slow) + "s") : "",
         limit ? el("div", { class: "sq-clock" }, el("i", { style: `width:${(left / limit) * 100}%` })) : "");
     }
     function ask() {
@@ -1417,12 +1420,12 @@ window.StudyCore = StudyCore;
     view(head(mix?.review ? tr("Reviews") : mix ? tr("Mixed quiz") : l ? l.name : one ? tr("Boss round") : sec ? tr("Boss round: {title}", { title: c.title }) : tr("Boss round: chapter {n}", { n: c.n }),
       mix?.review ? tr("Cards due today, from every chapter you have passed. The chapter is shown after you answer.")
         : mix ? tr("Traps, comparisons and scenarios from the chapters you have passed. The chapter is shown after you answer.") : l ? "" : tr(one ? "Questions from every stage." : sec ? "Questions from every stage of the section." : "Questions from every stage of the chapter.")),
-      el("div", { class: "sq-hudrow" }, window.SoraNav ? SoraNav.exitButton("inline") : "", bar, FRIENDS ? "" : expandButton()), body,
+      el("div", { class: "sq-hudrow" }, window.SoraNav ? SoraNav.exitButton("inline") : "", bar, family ? "" : expandButton()), body,
       el("div", { class: "row sq-foot" }, btn(tr("Give up"), leave, false, "link")));
     ask();
   }
 
-  if (!FRIENDS) document.addEventListener("keydown", e => {
+  if (!family) document.addEventListener("keydown", e => {
     if (!["cards", "quiz"].includes(screen) || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey ||
         e.target.closest("input, textarea, select, [contenteditable]") || document.querySelector(".set-modal, .nav-ask, .sheet:not([hidden])")) return;
     let action;
@@ -1451,7 +1454,7 @@ window.StudyCore = StudyCore;
     const q = new URLSearchParams(location.search), b = book(), want = q.get("stage"), wantCh = Number(q.get("chapter"));
     const l = want && allLists(b).find((x) => x.id === want), c = wantCh && b.chapters.find((x) => x.n === wantCh);
     if (l) cards(b, l.chapter, l); else if (c) chapter(b, c);
-    else if (!FRIENDS && b?.id === "sbr") {
+    else if (!family && b?.id === "sbr") {
       const mode = q.get("mode");
       if (mode === "written") written(b);
       if (mode === "reviews") reviews(b);

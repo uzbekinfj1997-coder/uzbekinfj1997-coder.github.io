@@ -123,11 +123,11 @@ const SoraPlayers = (() => {
       el("div", { class: "set-card" },
         el("div", { class: "set-head" }, el("h2", {}, title), el("button", { type: "button", class: "link", title: tr("Close"), onclick: close }, "✕")),
         el("div", { class: "set-body" }),
-        el("div", { class: "set-foot" }, el("p", { class: "player-note" }, window.SORA_STATIC ? tr("Each player has their own levels, scores, worlds and settings. Study Quest and Memory Palace are shared by everyone. Changing player reloads the page, so a round in progress ends.") :
+        el("div", { class: "set-foot" }, el("p", { class: "player-note" }, window.SORA_STATIC && window.SORA_EDITION !== "public" ? tr("Each player has their own levels, scores, worlds and settings. Study Quest and Memory Palace are shared by everyone. Changing player reloads the page, so a round in progress ends.") :
           "Studies are shared. Changing player ends the current round and reloads the page."))));
-    if (!window.SORA_STATIC && heading === "Players") {
+    if ((!window.SORA_STATIC || window.SORA_EDITION === "public") && heading === "Players") {
       panel.querySelector(".set-head").after(el("nav", { class: "profile-links" },
-        el("a", { href: "/account/" }, "Account"), el("a", { href: "/club-bank/" }, "Club Bank"),
+        el("a", { href: "/account/" }, "Account"), window.SORA_STATIC ? "" : el("a", { href: "/club-bank/" }, "Club Bank"),
         el("button", { onclick: () => { close(); document.getElementById("tbSettings").click(); } }, "Settings")));
     }
     panel.addEventListener("pointerdown", (e) => { if (e.target === panel) close(); });
@@ -148,7 +148,7 @@ const SoraPlayers = (() => {
     const n = document.getElementById("playerName"), a = document.getElementById("playerAvatar"), s = load();
     let name = nameOf(s.list.find((p) => p.id === here));
     const appName = document.getElementById("playerBtn")?.dataset.appName;
-    if (window.SORA_STATIC && appName && s.list.length === 1 && /^(Player|Игрок) 1$/.test(name)) name = appName;
+    if (window.SORA_STATIC && window.SORA_EDITION !== "public" && appName && s.list.length === 1 && /^(Player|Игрок) 1$/.test(name)) name = appName;
     if (n) n.textContent = name;
     const letter = (name || "?").trim().charAt(0).toUpperCase();
     if (a) a.textContent = letter;

@@ -147,7 +147,7 @@ const SoraCoins = (() => {
   const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   // how Study Quest is played on this device: picking or typing, the clock
   function playing() {
-    const s = { answer: window.SORA_STATIC ? "choice" : "recall", time: 30, ...read("sora.settings.study-quest", {}) };
+    const s = { answer: window.SORA_STATIC && window.SORA_EDITION !== "public" ? "choice" : "recall", time: 30, ...read("sora.settings.study-quest", {}) };
     return { typed: s.answer === "recall", factor: clockFactor(Number(s.time)), now: Date.now(), today: startOfDay(Date.now()) };
   }
   // card-level reviews (Robiyaxon's app, step 3): once a subject's progress has card dates (prog.cardsV), what's due is its cards:

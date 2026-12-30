@@ -43,9 +43,7 @@ html[lang="ru"] { --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans
   color-scheme: dark;
 }
 /* Sora personal: a dark studio, emerald for doing, indigo for information */
-[data-app="personal"][data-theme="light"] { --bg-canvas: #f6f8fa; --accent-primary: #059669; --accent-strong: #047857; }
-/* Sora public: airy and clean */
-[data-app="public"][data-theme="dark"] { --bg-canvas: #0b1220; --bg-surface: #111a2b; --bg-sunken: #0d1524; --bg-elevated: #18233a; --border-subtle: #26324a; }
+[data-app="personal"][data-theme="light"], [data-app="public"][data-theme="light"] { --bg-canvas: #f6f8fa; --accent-primary: #059669; --accent-strong: #047857; }
 /* Aziza: warm sand and rose */
 [data-app="aziza"][data-theme="light"] {
   --bg-canvas: #fdf8f6; --bg-sunken: #f9efeb; --bg-elevated: #fbeeea; --border-subtle: #f0dfda; --border-strong: #c9a9a2;
